@@ -160,45 +160,58 @@ impl System for Win {
     fn revise(&mut self, old: &str, new: &str) -> Result<(), &'static str> {
         let before = self.focus();
         let field = self.field.as_ref().ok_or("Поле изменилось")?;
-        let delta = field.prepare(old, new)?;
-        if let Some(text) = delta {
+        if let Some(edit) = field.prepare(old, new)? {
+            let items = edit_inputs(edit.backspaces, edit.suffix);
             if self.focus() != before || before.0 == 0 || self.modifiers() {
                 return Err("Поле изменилось");
             }
-            if text.is_empty() {
-                let mut key = key_input(0, false);
-                unsafe {
-                    key.Anonymous.ki.wVk = VK_BACK;
-                    key.Anonymous.ki.dwFlags = 0;
-                    let mut up = key;
-                    up.Anonymous.ki.dwFlags = KEYEVENTF_KEYUP;
-                    if SendInput(2, [key, up].as_ptr(), size_of::<INPUT>() as i32) != 2 {
-                        return Err("Ввод заблокирован Windows");
-                    }
-                }
-            } else {
-                self.insert(text)?;
-            }
+            send_inputs(&items)?;
         }
         Ok(())
     }
     fn insert(&mut self, text: &str) -> Result<(), &'static str> {
-        let items: Vec<_> = text
-            .encode_utf16()
-            .flat_map(|u| [key_input(u, false), key_input(u, true)])
-            .collect();
-        if unsafe {
+        send_inputs(&edit_inputs(0, text))
+    }
+}
+
+// One SendInput call keeps the verified deletions and the new text together.
+// No Shift+Left, clipboard access, or transient visible UIA selection.
+fn edit_inputs(backspaces: usize, text: &str) -> Vec<INPUT> {
+    let mut items = Vec::with_capacity((backspaces + text.len()) * 2);
+    for _ in 0..backspaces {
+        for flags in [0, KEYEVENTF_KEYUP] {
+            items.push(INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: VK_BACK,
+                        dwFlags: flags,
+                        ..Default::default()
+                    },
+                },
+            });
+        }
+    }
+    items.extend(
+        text.encode_utf16()
+            .flat_map(|u| [key_input(u, false), key_input(u, true)]),
+    );
+    items
+}
+
+fn send_inputs(items: &[INPUT]) -> Result<(), &'static str> {
+    if items.is_empty()
+        || unsafe {
             SendInput(
                 items.len() as u32,
                 items.as_ptr(),
                 size_of::<INPUT>() as i32,
             )
         } == items.len() as u32
-        {
-            Ok(())
-        } else {
-            Err("Ввод заблокирован Windows")
-        }
+    {
+        Ok(())
+    } else {
+        Err("Ввод заблокирован Windows")
     }
 }
 impl Win {

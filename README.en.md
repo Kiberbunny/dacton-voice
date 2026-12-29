@@ -18,15 +18,15 @@ You can also support the project directly with **USDT on Ethereum (ERC-20)**.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
-## Download SKVOZA VOICE 0.5.0
+## Download SKVOZA VOICE 0.5.1
 
 | Platform | Download |
 | --- | --- |
-| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-Windows-x86_64.zip) |
-| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
-| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-macOS-universal.zip) |
+| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.zip) |
+| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
+| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-macOS-universal.zip) |
 
-[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.0) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SHA256SUMS.txt)
+[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.1) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SHA256SUMS.txt)
 
 On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. The Mac build has an ad hoc signature and has yet to be tested on a physical Mac.
 
@@ -57,6 +57,10 @@ Click the tray icon or the menu bar icon to reopen settings. Changes apply immed
 ## Windows 10 and 11 · x64
 
 Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE.exe**. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+
+In compatible UI Automation fields, including Chromium editors, SKVOZA VOICE verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
+
+To update, quit from the tray, replace the EXE and launch it again. Keep the same filename and location if you use launch at login.
 
 ## Linux · x86-64
 

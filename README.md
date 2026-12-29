@@ -18,15 +18,15 @@
 
 ![Индикатор диктовки с микрофоном, шкалой громкости и таймером](docs/dictation.gif)
 
-## Скачать SKVOZA VOICE 0.5.0
+## Скачать SKVOZA VOICE 0.5.1
 
 | Платформа | Скачать |
 | --- | --- |
-| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-Windows-x86_64.zip) |
-| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
-| macOS 14.2+ · Apple Silicon / Intel · тестовая версия | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-macOS-universal.zip) |
+| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.zip) |
+| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
+| macOS 14.2+ · Apple Silicon / Intel · тестовая версия | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-macOS-universal.zip) |
 
-[Описание релиза](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.0) · [Исходный код](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.0/SHA256SUMS.txt)
+[Описание релиза](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.1) · [Исходный код](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SHA256SUMS.txt)
 
 В Windows достаточно одного EXE. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. Сборка для Mac подписана локально и пока не проверена на физическом устройстве.
 
@@ -71,7 +71,9 @@
 
 Откройте скачанный EXE или распакуйте ZIP и запустите **SKVOZA VOICE.exe**. Установка и права администратора не нужны. Микрофон появляется над текстовым курсором, когда известны его координаты, или у указателя мыши. До выбора конкретного устройства программа использует системный микрофон. Если запись не начинается, проверьте доступ классических приложений к микрофону.
 
-В стандартном Edit программа проверяет положение курсора и исправляет свой фрагмент через сообщения редактора. В совместимых полях с UI Automation используется выделение проверенного окончания и ввод Unicode. Обычная диктовка в Windows сохраняет буфер обмена.
+В стандартном Edit программа проверяет положение курсора и исправляет свой фрагмент через сообщения редактора. В полях с UI Automation, в том числе в Chromium, программа сверяет текст перед курсором с предыдущей расшифровкой. Она исправляет только изменившееся окончание без выделения слова. При смене поля, ручном выделении или несовпадении текста замена останавливается. Обычная диктовка в Windows сохраняет буфер обмена.
+
+Чтобы обновить программу, выберите «Выйти» в трее, замените EXE и откройте его снова. При включённом автозапуске сохраните прежние имя файла и папку.
 
 ## Linux · x86-64
 

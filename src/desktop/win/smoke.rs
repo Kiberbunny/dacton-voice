@@ -2,6 +2,39 @@
 use super::*;
 use std::time::{Duration, Instant};
 
+mod chromium;
+
+#[test]
+fn correction_is_one_ordered_batch_of_key_pairs() {
+    let items = edit_inputs(2, "Я!");
+    let keys: Vec<_> = items
+        .iter()
+        .map(|event| {
+            assert_eq!(event.r#type, INPUT_KEYBOARD);
+            let key = unsafe { event.Anonymous.ki };
+            (key.wVk, key.wScan, key.dwFlags)
+        })
+        .collect();
+    let up = KEYEVENTF_KEYUP;
+    let unicode = KEYEVENTF_UNICODE;
+    assert_eq!(
+        keys,
+        [
+            (VK_BACK, 0, 0),
+            (VK_BACK, 0, up),
+            (VK_BACK, 0, 0),
+            (VK_BACK, 0, up),
+            (0, 'Я' as u16, unicode),
+            (0, 'Я' as u16, unicode | up),
+            (0, '!' as u16, unicode),
+            (0, '!' as u16, unicode | up),
+        ]
+    );
+    assert!(edit_inputs(0, "").is_empty());
+    assert_eq!(edit_inputs(3, "").len(), 6);
+    assert_eq!(edit_inputs(0, "🦔").len(), 4);
+}
+
 fn wait_until(timeout: u64, mut ok: impl FnMut() -> bool) -> bool {
     let start = Instant::now();
     unsafe {
@@ -18,6 +51,35 @@ fn wait_until(timeout: u64, mut ok: impl FnMut() -> bool) -> bool {
         }
     }
     false
+}
+unsafe fn click_target(target: HWND, point: POINT) {
+    unsafe {
+        let mut old = POINT::default();
+        assert_ne!(GetCursorPos(&mut old), 0);
+        assert_eq!(WindowFromPoint(point), target);
+        assert_ne!(SetCursorPos(point.x, point.y), 0);
+        let mut actual = POINT::default();
+        let pressed = [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP].map(|flags| INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 {
+                mi: MOUSEINPUT {
+                    dwFlags: flags,
+                    ..Default::default()
+                },
+            },
+        });
+        if GetCursorPos(&mut actual) != 0
+            && actual.x == point.x
+            && actual.y == point.y
+            && WindowFromPoint(actual) == target
+        {
+            SendInput(2, pressed.as_ptr(), size_of::<INPUT>() as i32);
+            wait_until(150, || GetForegroundWindow() == target);
+        }
+        if GetCursorPos(&mut actual) != 0 && actual.x == point.x && actual.y == point.y {
+            SetCursorPos(old.x, old.y);
+        }
+    }
 }
 unsafe fn chord(target: HWND, keys: &[u16]) {
     unsafe {
@@ -154,30 +216,7 @@ fn exercise(rich: bool) {
             GetForegroundWindow() == target && GetFocus() == target
         }) && std::env::var("GOVORI_TEST_CLICK").as_deref() == Ok("1")
         {
-            let mut old = POINT::default();
-            let point = POINT { x: 120, y: 140 };
-            assert_ne!(GetCursorPos(&mut old), 0);
-            assert_eq!(WindowFromPoint(point), target);
-            assert_ne!(SetCursorPos(point.x, point.y), 0);
-            let mut actual = POINT::default();
-            let pressed = [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP].map(|flags| INPUT {
-                r#type: INPUT_MOUSE,
-                Anonymous: INPUT_0 {
-                    mi: MOUSEINPUT {
-                        dwFlags: flags,
-                        ..Default::default()
-                    },
-                },
-            });
-            if GetCursorPos(&mut actual) != 0 && WindowFromPoint(actual) == target {
-                SendInput(2, pressed.as_ptr(), size_of::<INPUT>() as i32);
-                wait_until(150, || {
-                    GetForegroundWindow() == target && GetFocus() == target
-                });
-            }
-            if GetCursorPos(&mut actual) != 0 && actual.x == point.x && actual.y == point.y {
-                SetCursorPos(old.x, old.y);
-            }
+            click_target(target, POINT { x: 120, y: 140 });
         }
         assert!(wait_until(2000, || GetForegroundWindow() == target
             && GetFocus() == target));

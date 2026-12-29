@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{font:18px system-ui} div,textarea{width:95%;font:inherit;white-space:pre-wrap}</style>
+<div id="box" contenteditable="true" role="textbox" aria-multiline="true"><p>до [] после</p></div>
+<textarea id="plain">до [] после</textarea>
+<script>
+  const plain = 'TEST_KIND' === 'textarea'
+  const field = document.getElementById(plain ? 'plain' : 'box')
+  document.getElementById(plain ? 'box' : 'plain').remove()
+  let selected = 0
+  function report() {
+    if (plain ? field.selectionStart !== field.selectionEnd : !getSelection().isCollapsed) selected++
+    document.title = 'TEST_MARKER ' + selected + ' ' + (plain ? field.value : field.textContent)
+  }
+  function focusEditor() {
+    field.focus()
+    if (plain) field.setSelectionRange(4,4)
+    else getSelection().collapse(field.firstChild.firstChild,4)
+  }
+  focusEditor()
+  document.addEventListener('click', () => setTimeout(focusEditor, 20), {once:true})
+  window.addEventListener('focus', () => setTimeout(focusEditor, 20), {once:true})
+  document.addEventListener('selectionchange', report)
+  field.addEventListener('input', report)
+  report()
+  setInterval(() => {
+    if (document.hasFocus() && document.activeElement!==field) focusEditor()
+  },100)
+</script>

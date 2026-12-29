@@ -77,6 +77,25 @@ fn selection(element: &IUIAutomationElement) -> Option<IUIAutomationTextRange> {
     }
 }
 
+/// Extend a detached range, never the application's real selection.
+fn verify_before(caret: &IUIAutomationTextRange, text: &str) -> Result<(), &'static str> {
+    let count = i32::try_from(text.chars().count()).map_err(|_| CHANGED)?;
+    unsafe {
+        let range = caret.Clone().map_err(|_| CHANGED)?;
+        if range
+            .MoveEndpointByUnit(BEGIN, TextUnit_Character, -count)
+            .ok()
+            != Some(-count)
+            || !range
+                .GetText(-1)
+                .is_ok_and(|s| s.iter().copied().eq(text.encode_utf16()))
+        {
+            return Err(CHANGED);
+        }
+    }
+    Ok(())
+}
+
 fn automation() -> Option<(InputMode, Option<Field>)> {
     unsafe {
         let client: IUIAutomation2 =
@@ -130,10 +149,49 @@ pub fn capture() -> (InputMode, Option<Field>) {
     automation().unwrap_or((InputMode::Append, None))
 }
 
+/// A keyboard edit is valid only for the collapsed caret and verified text
+/// observed by prepare. Never post it later or retry a partially sent batch.
+pub(super) struct Revision<'a> {
+    pub backspaces: usize,
+    pub suffix: &'a str,
+}
+
+// Backspace can erase a whole grapheme in a single keystroke. Limit deletion
+// to simple characters used by our three dictation languages. In particular,
+// never count a combining mark, surrogate pair or joiner as a separate key.
+fn backspaces(text: &str) -> Result<usize, &'static str> {
+    let mut count = 0;
+    for c in text.chars() {
+        match c {
+            ' '..='~'
+            | '\u{0400}'..='\u{045f}'
+            | 'Ґ'
+            | 'ґ'
+            | '«'
+            | '»'
+            | '–'
+            | '—'
+            | '…'
+            | '‘'
+            | '’'
+            | '“'
+            | '”'
+            | '„'
+            | '№' => count += 1,
+            _ => return Err(CHANGED),
+        }
+    }
+    Ok(count)
+}
+
 impl Field {
-    /// Native Edit replacements are synchronous. For UIA, select only the verified
-    /// changed tail and return the new suffix for one Unicode SendInput batch.
-    pub fn prepare<'a>(&self, old: &str, new: &'a str) -> Result<Option<&'a str>, &'static str> {
+    /// Native Edit replacements are synchronous. For UIA, inspect ranges
+    /// without changing the selection: Chromium reports Select asynchronously.
+    pub fn prepare<'a>(
+        &self,
+        old: &str,
+        new: &'a str,
+    ) -> Result<Option<Revision<'a>>, &'static str> {
         let common = super::super::common_bytes(old, new);
         let suffix = &new[common..];
         let previous = &old[common..];
@@ -191,63 +249,40 @@ impl Field {
                         return Err(CHANGED);
                     }
                 } else {
-                    let count = old.chars().count() as i32;
-                    let check = now.Clone().map_err(|_| CHANGED)?;
-                    if check
-                        .MoveEndpointByUnit(BEGIN, TextUnit_Character, -count)
-                        .ok()
-                        != Some(-count)
-                        || !check
-                            .GetText(-1)
-                            .is_ok_and(|s| s.iter().copied().eq(old.encode_utf16()))
-                    {
-                        return Err(CHANGED);
-                    }
+                    verify_before(&now, old)?;
                 }
                 if old == new {
                     return Ok(None);
                 }
-                if !previous.is_empty() {
-                    let count = previous.chars().count() as i32;
-                    if now
-                        .MoveEndpointByUnit(BEGIN, TextUnit_Character, -count)
-                        .ok()
-                        != Some(-count)
-                        || !now
-                            .GetText(-1)
-                            .is_ok_and(|s| s.iter().copied().eq(previous.encode_utf16()))
-                    {
-                        return Err(CHANGED);
-                    }
-                    now.Select().map_err(|_| CHANGED)?;
-                    // Some adapters accept Select but leave a collapsed caret. Never
-                    // send a delete in that case, even after a successful call.
-                    let pattern: IUIAutomationTextPattern = current
-                        .GetCurrentPatternAs(UIA_TextPatternId)
-                        .map_err(|_| CHANGED)?;
-                    let selected = pattern.GetSelection().map_err(|_| CHANGED)?;
-                    if selected.Length().ok() != Some(1) {
-                        return Err(CHANGED);
-                    }
-                    let actual = selected.GetElement(0).map_err(|_| CHANGED)?;
-                    if !actual
-                        .GetText(-1)
-                        .is_ok_and(|s| s.iter().copied().eq(previous.encode_utf16()))
-                        || actual.CompareEndpoints(BEGIN, &now, BEGIN).ok() != Some(0)
-                        || actual.CompareEndpoints(END, &now, END).ok() != Some(0)
-                    {
-                        return Err(CHANGED);
-                    }
+                let backspaces = backspaces(previous)?;
+                if backspaces > 0 {
+                    // Verify the live caret again immediately before dispatch.
                     let latest = client.GetFocusedElement().map_err(|_| CHANGED)?;
                     if !client
                         .CompareElements(&latest, element)
                         .is_ok_and(|b| b.as_bool())
+                        || !latest.CurrentIsPassword().is_ok_and(|b| !b.as_bool())
                     {
                         return Err(CHANGED);
                     }
+                    let live = selection(&latest).ok_or(CHANGED)?;
+                    if live.CompareEndpoints(BEGIN, &now, BEGIN).ok() != Some(0) {
+                        return Err(CHANGED);
+                    }
+                    verify_before(&live, previous)?;
                 }
-                Ok(Some(suffix))
+                Ok(Some(Revision { backspaces, suffix }))
             },
         }
+    }
+}
+
+#[test]
+fn count_keys_only_for_simple_text() {
+    assert_eq!(backspaces(""), Ok(0));
+    assert_eq!(backspaces("Ёж. Ґрунт!"), Ok(10));
+    assert_eq!(backspaces("«Hello»…"), Ok(8));
+    for text in ["е\u{301}", "🦔", "a\u{200d}b", "\r\n", "\t"] {
+        assert_eq!(backspaces(text), Err(CHANGED));
     }
 }
