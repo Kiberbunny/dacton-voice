@@ -18,15 +18,15 @@ You can also support the project directly with **USDT on Ethereum (ERC-20)**.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
-## Download SKVOZA VOICE 0.5.2
+## Download SKVOZA VOICE 0.5.3
 
 | Platform | Download |
 | --- | --- |
-| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Windows-x86_64.zip) |
-| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
-| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-macOS-universal.zip) |
+| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-Windows-x86_64.zip) |
+| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
+| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-macOS-universal.zip) |
 
-[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.2) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SHA256SUMS.txt)
+[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.3) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SHA256SUMS.txt)
 
 On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. The Mac build has an ad hoc signature and has yet to be tested on a physical Mac.
 
