@@ -46,8 +46,6 @@ enum Action {
     Live(bool),
     CopyPrompt(bool),
     Copy,
-    Vpn,
-    Telegram,
     Quit,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -604,9 +602,6 @@ impl App {
                 }
                 self.save();
             }
-            Vpn | Telegram if !menu::open_link(a) => {
-                self.message("Не удалось открыть браузер", false)
-            }
             _ => {}
         }
     }
@@ -1149,7 +1144,6 @@ mod tests {
         a.mode(Mode::Live);
         a.act(Action::Language(0), &mut os);
         assert_eq!(a.lang, 1);
-        assert!(!super::menu::open_link(Action::Cancel));
     }
     #[test]
     fn position_settings() {

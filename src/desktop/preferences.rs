@@ -7,7 +7,7 @@ use super::{
     ui::{Canvas, paint},
 };
 use ab_glyph::{Font, FontRef, ScaleFont, VariableFont, point};
-use tiny_skia::{FillRule, LineCap, PathBuilder, Pixmap, Stroke, Transform};
+use tiny_skia::{LineCap, PathBuilder, Pixmap, Stroke, Transform};
 
 pub const WIDTH: u32 = 476;
 const PROMPT_HEIGHT: u32 = 56;
@@ -217,8 +217,6 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     }
     let y = height(a) as f32 - 50.;
     list.extend([
-        (Vpn, [19., y + 1., 137., 38.]),
-        (Telegram, [162., y + 1., 122., 38.]),
         (Quit, [359., y + 1., 99., 38.]),
         (Dismiss, [428., 8., 40., 38.]),
     ]);
@@ -549,15 +547,6 @@ impl Art {
             sz,
             w,
             c,
-        );
-    }
-    fn fill(&mut self, p: PathBuilder, c: u32) {
-        self.cv.pix.fill_path(
-            &p.finish().unwrap(),
-            &paint(c),
-            FillRule::Winding,
-            Transform::from_scale(self.cv.s, self.cv.s),
-            None,
         );
     }
     pub(super) fn stroke(&mut self, p: PathBuilder, w: f32, c: u32) {
@@ -1006,34 +995,6 @@ impl Art {
     fn footer(&mut self, a: &App) {
         let y = height(a) as f32 - 30.;
         self.cv.rect([0., y - 31., 476., 1.], 0., EDGE);
-        self.link(a, Action::Vpn, [19., y - 19., 137., 38.]);
-        let mut shield = PathBuilder::new();
-        shield.move_to(29., y - 6.);
-        shield.line_to(37., y - 9.);
-        shield.line_to(45., y - 6.);
-        shield.line_to(45., y);
-        shield.quad_to(45., y + 6., 37., y + 10.);
-        shield.quad_to(29., y + 6., 29., y);
-        shield.close();
-        self.stroke(shield, 1.55, SECONDARY);
-        self.cv.line(
-            &[(40., y - 3.5), (34., y), (40., y), (34.5, y + 3.5)],
-            1.35,
-            SECONDARY,
-        );
-        self.text("SKVOZA VPN", 53., y, 13.5, 1, INK);
-        self.link(a, Action::Telegram, [162., y - 19., 122., 38.]);
-        self.cv.rect([171., y - 10., 20., 20.], 10., SECONDARY);
-        let mut plane = PathBuilder::new();
-        plane.move_to(174.6, y - 0.1);
-        plane.line_to(187., y - 5.);
-        plane.line_to(184.8, y + 5.6);
-        plane.line_to(179.4, y + 1.6);
-        plane.line_to(184., y - 2.7);
-        plane.line_to(178.1, y + 0.9);
-        plane.close();
-        self.fill(plane, PAPER);
-        self.text("@cors_ai", 198., y, 14., 1, INK);
         self.link(a, Action::Quit, [359., y - 19., 99., 38.]);
         self.text("Выйти", 373., y, 14., 1, SECONDARY);
         self.cv.line(
