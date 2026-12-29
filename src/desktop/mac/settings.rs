@@ -90,7 +90,10 @@ pub(super) struct Window {
 }
 impl Window {
     pub fn new(mtm: MainThreadMarker) -> Self {
-        let frame = NSRect::new(NSPoint::new(0., 0.), NSSize::new(prefs::WIDTH as f64, 594.));
+        let frame = NSRect::new(
+            NSPoint::new(0., 0.),
+            NSSize::new(prefs::WIDTH as f64, prefs::BASE as f64),
+        );
         let win: Retained<PreferencesWindow> = unsafe {
             msg_send![PreferencesWindow::alloc(mtm),
             initWithContentRect:frame,styleMask:NSWindowStyleMask::Borderless,backing:NSBackingStoreType::Buffered,defer:false]

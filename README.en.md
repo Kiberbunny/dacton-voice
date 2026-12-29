@@ -51,6 +51,7 @@ Click the tray icon or the menu bar icon to reopen settings. Changes apply immed
 | Язык речи | Choose Russian, English or Ukrainian. |
 | Горячие клавиши | Click the shortcut and press a new combination. Esc cancels and Backspace restores the default. If registration fails, the old shortcut stays active. On Wayland, use the desktop shortcut dialog. |
 | Вводить по ходу речи | Enter text as you speak or wait until recording stops. |
+| Предлагать копирование | Show a copy prompt when automatic typing fails. Off by default, including after an update. Available on systems with a floating indicator. Click **Скопировать диктовку** to copy or × to dismiss. The prompt closes after copying or after 15 seconds. |
 | Запускать при входе в систему | Start at login for your user account. Off by default. Turn it off before moving the app and back on from the new location. |
 | Цвет акцента | Select a preset or type a six-digit hex color for the controls and recording indicator. |
 
@@ -80,7 +81,7 @@ The microphone opens when you start recording. A session lasts up to about five 
 
 In compatible Windows and macOS fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
 
-On Windows, the app gives the editor up to 1.2 seconds to reflect its last edit. Recognition continues during that interval. If automatic typing stops, **Без ввода** appears under the meter. After recording ends, the copy action remains visible for 15 seconds. If the audio stream fails, the app keeps the text already entered and offers a copy of the latest available transcript.
+On Windows, the app gives the editor up to 1.2 seconds to reflect its last edit. Recognition continues during that interval. If automatic typing stops, **Без ввода** appears under the meter. If the audio stream fails, the app keeps the text already entered. You can copy the latest transcript from the tray for up to five minutes even if the prompt is off or has already closed.
 
 ## Build and test
 

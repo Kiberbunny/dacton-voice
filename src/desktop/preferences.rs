@@ -10,7 +10,8 @@ use ab_glyph::{Font, FontRef, ScaleFont, VariableFont, point};
 use tiny_skia::{FillRule, LineCap, PathBuilder, Pixmap, Stroke, Transform};
 
 pub const WIDTH: u32 = 476;
-const BASE: u32 = 594;
+const PROMPT_HEIGHT: u32 = 56;
+pub(super) const BASE: u32 = 594 + PROMPT_HEIGHT;
 const INK: u32 = 0xf3f4f5;
 pub(super) const PAPER: u32 = 0x17191c;
 pub(super) const MINT: u32 = 0x89e6c1;
@@ -25,10 +26,26 @@ const PALETTE: [u32; 7] = [
 ];
 const INPUT: Area = [28., 114., 420., 42.];
 const HOTKEY: Area = [194., 260., 254., 42.];
-const HEX: Area = [320., 480., 128., 40.];
 const VISIBLE: usize = 5;
-fn chip(i: usize) -> Area {
-    [24. + i as f32 * 40., 480., 36., 40.]
+// Without a floating strip (e.g. native Wayland) there is no prompt to configure.
+fn base_height(a: &App) -> u32 {
+    if a.has_strip {
+        BASE
+    } else {
+        BASE - PROMPT_HEIGHT
+    }
+}
+fn palette_y(a: &App) -> f32 {
+    base_height(a) as f32 - 94.
+}
+fn chip(i: usize, y: f32) -> Area {
+    [24. + i as f32 * 40., y - 20., 36., 40.]
+}
+fn hex_field(y: f32) -> Area {
+    [320., y - 20., 128., 40.]
+}
+fn copy_link(y: f32) -> Area {
+    [23., y + 26., 310., 38.]
 }
 pub(super) fn mix(a: u32, b: u32, t: f32) -> u32 {
     let ch = |shift: u32| {
@@ -142,7 +159,8 @@ fn extra(a: &App) -> u32 {
     }
 }
 pub fn height(a: &App) -> u32 {
-    BASE + extra(a)
+    base_height(a)
+        + extra(a)
         + if a.pinned.is_some() && a.has_strip {
             48
         } else {
@@ -182,16 +200,20 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if !a.wayland {
         list.push((Live(!a.live), [26., 323., 424., 57.]));
     }
-    list.push((Login(!a.login), [26., 383., 424., 46.]));
-    for (i, &color) in PALETTE.iter().enumerate() {
-        list.push((Accent(color), chip(i)));
+    if a.has_strip {
+        list.push((CopyPrompt(!a.copy_prompt), [26., 381., 424., 56.]));
     }
-    list.push((CustomColor, HEX));
+    let y = palette_y(a);
+    list.push((Login(!a.login), [26., y - 117., 424., 46.]));
+    for (i, &color) in PALETTE.iter().enumerate() {
+        list.push((Accent(color), chip(i, y)));
+    }
+    list.push((CustomColor, hex_field(y)));
     if !a.last_text.is_empty() && a.status.is_empty() && (a.bound || a.wayland) {
-        list.push((Copy, [23., 526., 310., 38.]));
+        list.push((Copy, copy_link(y)));
     }
     if a.pinned.is_some() && a.has_strip {
-        list.push((ResetPosition, [323., 533. + extra(a) as f32, 126., 37.]));
+        list.push((ResetPosition, [323., y + 33. + extra(a) as f32, 126., 37.]));
     }
     let y = height(a) as f32 - 50.;
     list.extend([
@@ -212,7 +234,9 @@ fn same(a: Action, b: Action) -> bool {
     a == b
         || matches!(
             (a, b),
-            (Action::Live(_), Action::Live(_)) | (Action::Login(_), Action::Login(_))
+            (Action::Live(_), Action::Live(_))
+                | (Action::CopyPrompt(_), Action::CopyPrompt(_))
+                | (Action::Login(_), Action::Login(_))
         )
 }
 fn activate(a: &mut App, act: Action) -> Option<Action> {
@@ -873,28 +897,45 @@ impl Art {
             );
             self.switch(a, Action::Live(!a.live), a.live, 354.);
         }
-        self.text("Запускать при входе в систему", 28., 405., 15., 1, INK);
-        self.switch(a, Action::Login(!a.login), a.login, 405.);
-        self.cv.rect([28., 436., 420., 1.], 0., EDGE);
-        self.text("Цвет акцента", 28., 462., 15., 1, INK);
+        if a.has_strip {
+            self.text("Предлагать копирование", 28., 400., 15., 1, INK);
+            self.text(
+                if a.wayland {
+                    "Если не удалось скопировать диктовку."
+                } else {
+                    "Если текст не удалось ввести в поле."
+                },
+                28.,
+                422.,
+                13.,
+                0,
+                SECONDARY,
+            );
+            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 410.);
+        }
+        let y = palette_y(a);
+        self.text("Запускать при входе в систему", 28., y - 95., 15., 1, INK);
+        self.switch(a, Action::Login(!a.login), a.login, y - 95.);
+        self.cv.rect([28., y - 64., 420., 1.], 0., EDGE);
+        self.text("Цвет акцента", 28., y - 38., 15., 1, INK);
         for (i, &col) in PALETTE.iter().enumerate() {
-            let x = chip(i)[0] + 18.;
+            let x = chip(i, y)[0] + 18.;
             let act = Action::Accent(col);
             let selected = a.accent == col;
             let focused = a.prefs.focus == Some(act);
             if selected || focused {
                 self.cv.rect(
-                    [x - 16., 484., 32., 32.],
+                    [x - 16., y - 16., 32., 32.],
                     16.,
                     if focused { FOCUS } else { col },
                 );
-                self.cv.rect([x - 14., 486., 28., 28.], 14., PAPER);
+                self.cv.rect([x - 14., y - 14., 28., 28.], 14., PAPER);
             }
             let r = if a.prefs.over == Some(act) { 13. } else { 11.5 };
-            self.cv.rect([x - r, 500. - r, 2. * r, 2. * r], r, col);
+            self.cv.rect([x - r, y - r, 2. * r, 2. * r], r, col);
             if selected {
                 self.cv.line(
-                    &[(x - 5., 500.), (x - 1.5, 503.5), (x + 5., 496.5)],
+                    &[(x - 5., y), (x - 1.5, y + 3.5), (x + 5., y - 3.5)],
                     1.9,
                     PAPER,
                 );
@@ -905,16 +946,16 @@ impl Art {
         } else {
             None
         };
-        self.field(a, Action::CustomColor, HEX, custom.is_some());
+        self.field(a, Action::CustomColor, hex_field(y), custom.is_some());
         let label = if let Some(code) = custom {
-            self.text("Введите 6 знаков HEX", 300., 462., 13., 0, SECONDARY);
+            self.text("Введите 6 знаков HEX", 300., y - 38., 13., 0, SECONDARY);
             format!("#{code:_<6}")
         } else {
             format!("#{:06X}", a.accent)
         };
-        self.cv.rect([334., 492., 16., 16.], 4., 0x626568);
-        self.cv.rect([335., 493., 14., 14.], 3., a.accent);
-        self.text(&label, 361., 500., 14., 3, INK);
+        self.cv.rect([334., y - 8., 16., 16.], 4., 0x626568);
+        self.cv.rect([335., y - 7., 14., 14.], 3., a.accent);
+        self.text(&label, 361., y, 14., 3, INK);
         if extra(a) > 0 {
             if !a.status.is_empty() || (!a.wayland && !a.bound) {
                 let t = if a.status.is_empty() {
@@ -926,18 +967,18 @@ impl Art {
                 self.text(
                     &t,
                     28.,
-                    546.,
+                    y + 46.,
                     13.,
                     1,
                     if a.mode == Mode::Copied { INK } else { WARNING },
                 );
             } else {
-                self.link(a, Action::Copy, [23., 526., 310., 38.]);
-                self.text("Скопировать последнюю диктовку", 29., 545., 14., 1, INK);
+                self.link(a, Action::Copy, copy_link(y));
+                self.text("Скопировать последнюю диктовку", 29., y + 45., 14., 1, INK);
             }
         }
         if a.pinned.is_some() && a.has_strip {
-            let y = 551. + extra(a) as f32;
+            let y = y + 51. + extra(a) as f32;
             self.text("Индикатор закреплён", 28., y, 14., 1, INK);
             self.link(a, Action::ResetPosition, [323., y - 18., 126., 37.]);
             self.cv
@@ -1058,6 +1099,13 @@ mod tests {
             input(&mut a, Input::Activate, 0., 0.),
             Some(Action::Live(false))
         );
+        assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
+        for on in [true, false] {
+            let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
+            assert_eq!(toggle, Action::CopyPrompt(on));
+            a.act(toggle, &mut os);
+            assert_eq!(a.copy_prompt, on);
+        }
         assert_eq!(input(&mut a, Input::Escape, 0., 0.), Some(Action::Dismiss));
         a.act(Action::Dismiss, &mut os);
         assert!(!a.prefs.open && !a.quit);
@@ -1069,8 +1117,8 @@ mod tests {
         a.act(Action::Settings, &mut os);
         a.pinned = Some((78, 120));
         assert_eq!(height(&a), BASE + 48);
-        input(&mut a, Input::Down, 401., 551.);
-        let reset = input(&mut a, Input::Up, 401., 551.).unwrap();
+        input(&mut a, Input::Down, 401., 607.);
+        let reset = input(&mut a, Input::Up, 401., 607.).unwrap();
         assert_eq!(reset, Action::ResetPosition);
         a.act(reset, &mut os);
         assert!(a.pinned.is_none());
@@ -1085,10 +1133,14 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 164., 500.).unwrap();
+        let act = click(&mut a, 420., 410.).unwrap();
+        assert_eq!(act, Action::CopyPrompt(true));
+        a.act(act, &mut os);
+        assert!(a.copy_prompt && !a.login);
+        let act = click(&mut a, 164., 556.).unwrap();
         a.act(act, &mut os);
         assert_eq!(a.accent, PALETTE[3]);
-        assert!(click(&mut a, 376., 502.).is_none());
+        assert!(click(&mut a, 376., 558.).is_none());
         for v in b"1100AA" {
             if let Some(action) = input(
                 &mut a,
@@ -1104,7 +1156,7 @@ mod tests {
         }
         assert_eq!(a.accent, 0x1100aa);
         assert!(luminance(a.tint()) >= 0.36);
-        let act = click(&mut a, 420., 405.).unwrap();
+        let act = click(&mut a, 420., 461.).unwrap();
         a.act(act, &mut os);
         assert!(a.login);
         a.sources = (0..9)
@@ -1177,6 +1229,7 @@ mod tests {
         a.key = Chord { mods: 3, key: 81 };
         a.accent = PALETTE[3];
         a.login = true;
+        a.copy_prompt = true;
         a.lang = 2;
         a.last_text = "sample".into();
         a.prefs.focus = Some(Action::Capture);

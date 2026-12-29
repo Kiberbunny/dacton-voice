@@ -44,6 +44,7 @@ enum Action {
     CustomColor,
     Language(usize),
     Live(bool),
+    CopyPrompt(bool),
     Copy,
     Vpn,
     Telegram,
@@ -147,6 +148,9 @@ fn option<'a>(data: &'a str, name: &str) -> Option<&'a str> {
         .find_map(|s| s.strip_prefix(name))
         .filter(|s| s.len() <= 4096)
 }
+fn read_copy_prompt(data: &str) -> bool {
+    option(data, "copy_prompt ") == Some("1")
+}
 fn custom_key(data: &str) -> Option<Chord> {
     let mut fields = option(data, "chord ")?.split_ascii_whitespace();
     let chord = Chord {
@@ -210,6 +214,7 @@ struct App {
     fetching: Option<std::sync::mpsc::Receiver<Vec<audio::Source>>>,
     bound: bool,
     live: bool,
+    copy_prompt: bool,
     wayland: bool,
     portal_label: Option<String>,
     #[cfg(target_os = "linux")]
@@ -266,6 +271,7 @@ impl App {
             login: startup::current(),
             bound,
             live,
+            copy_prompt: read_copy_prompt(&data),
             wayland,
             portal_label: None,
             #[cfg(target_os = "linux")]
@@ -343,6 +349,11 @@ impl App {
             "{} {} {}{}\nchord {} {}\naccent {:06X}\n",
             self.lang, legacy, self.live as u8, xy, self.key.mods, self.key.key, self.accent
         );
+        data.push_str(if self.copy_prompt {
+            "copy_prompt 1\n"
+        } else {
+            "copy_prompt 0\n"
+        });
         if !self.source.id.is_empty() {
             data.push_str(&format!(
                 "source {}\nname {}\n",
@@ -421,7 +432,8 @@ impl App {
             self.dirty = true;
         }
     }
-    fn message(&mut self, text: &str, manual: bool) {
+    fn message(&mut self, text: &str, recoverable: bool) {
+        let manual = recoverable && self.copy_prompt && self.has_strip;
         self.mode(if manual { Mode::Manual } else { Mode::Notice });
         self.status = text.into();
         self.expires =
@@ -477,7 +489,7 @@ impl App {
                 self.save();
             }
             Quit | Cancel | Hide => {
-                if self.mode == Mode::Copied || a == Cancel {
+                if matches!(self.mode, Mode::Manual | Mode::Copied) || a == Cancel {
                     self.status.clear();
                 }
                 if self.pending {
@@ -526,8 +538,12 @@ impl App {
             }
             Copy if !self.mode.active() && !self.last_text.is_empty() => {
                 match os.copy(&self.last_text) {
+                    Ok(()) if self.mode == Mode::Manual => {
+                        self.status.clear();
+                        self.mode(Mode::Hidden);
+                    }
                     Ok(()) => self.copied(),
-                    Err(e) => self.message(e, true),
+                    Err(e) => self.message(e, false),
                 }
             }
             Language(k) if k < 3 && !self.mode.active() => {
@@ -579,6 +595,13 @@ impl App {
             }
             Live(on) if !self.mode.active() => {
                 self.live = on;
+                self.save();
+            }
+            CopyPrompt(on) if !self.mode.active() => {
+                self.copy_prompt = on;
+                if !on && self.mode == Mode::Manual {
+                    self.mode(Mode::Hidden);
+                }
                 self.save();
             }
             Vpn | Telegram if !menu::open_link(a) => {
@@ -640,7 +663,7 @@ impl App {
     }
     fn interrupted(&mut self, os: &mut impl System, reason: &str) {
         // A microphone/decoder error is not an explicit cancellation. Preserve
-        // the text in the editor and offer a copy of the last available result.
+        // the text in the editor and keep the latest result available in the tray.
         let partial = if !self.draft.is_empty() {
             std::mem::take(&mut self.draft)
         } else if !self.confirmed.is_empty() {
@@ -732,8 +755,8 @@ impl App {
         };
         self.stop(os);
         match outcome {
-            Ok(()) => self.mode(Mode::Hidden),
-            Err(e) => self.message(e, true),
+            Err(e) if self.copy_prompt => self.message(e, true),
+            _ => self.mode(Mode::Hidden),
         }
     }
 }
@@ -770,6 +793,7 @@ mod tests {
         focus: u64,
         keys: bool,
         typed: String,
+        copied: Option<String>,
     }
     impl System for Mock {
         fn bind(&mut self, _: Chord) -> bool {
@@ -794,6 +818,10 @@ mod tests {
             self.typed += t;
             Ok(())
         }
+        fn copy(&mut self, t: &str) -> Result<(), &'static str> {
+            self.copied = Some(t.into());
+            Ok(())
+        }
     }
     fn pending() -> (App, Mock) {
         let mut os = Mock {
@@ -813,7 +841,59 @@ mod tests {
         os.focus = 8;
         a.tick(&mut os);
         assert!(os.typed.is_empty());
-        assert_eq!(a.mode, Mode::Manual);
+        assert_eq!(a.mode, Mode::Hidden);
+        assert!(a.expires.is_none() && a.status.is_empty() && os.copied.is_none());
+        assert!(
+            a.menu()
+                .iter()
+                .any(|m| matches!(m, Menu::Item(_, Action::Copy, _)))
+        );
+        a.act(Action::Copy, &mut os);
+        assert_eq!(os.copied.as_deref(), Some("Привет"));
+        assert_eq!(a.mode, Mode::Copied);
+    }
+    #[test]
+    fn copy_prompt_closes_on_click_timeout_or_disable_and_keeps_recovery() {
+        for action in [
+            Some(Action::Hide),
+            Some(Action::Copy),
+            Some(Action::CopyPrompt(false)),
+            None,
+        ] {
+            let (mut a, mut os) = pending();
+            a.copy_prompt = true;
+            os.focus = 8;
+            let start = Instant::now();
+            a.tick(&mut os);
+            assert_eq!(a.mode, Mode::Manual);
+            let deadline = a.expires.unwrap();
+            assert!(deadline >= start + Duration::from_secs(15));
+            assert!(deadline <= Instant::now() + Duration::from_secs(15));
+            assert!(os.copied.is_none());
+            if let Some(act) = action {
+                a.act(act, &mut os);
+            } else {
+                a.expires = Some(Instant::now());
+                a.tick(&mut os);
+            }
+            assert_eq!(a.mode, Mode::Hidden);
+            assert!(a.expires.is_none() && a.status.is_empty());
+            assert_eq!(
+                os.copied.as_deref(),
+                (action == Some(Action::Copy)).then_some("Привет")
+            );
+            assert_eq!(a.last_text, "Привет");
+            assert_eq!(a.copy_prompt, action != Some(Action::CopyPrompt(false)));
+        }
+    }
+    #[test]
+    fn enabled_prompt_stays_hidden_after_successful_input() {
+        let (mut a, mut os) = pending();
+        a.copy_prompt = true;
+        a.tick(&mut os);
+        assert_eq!(os.typed, "Привет");
+        assert_eq!(a.mode, Mode::Hidden);
+        assert!(os.copied.is_none());
     }
     #[test]
     fn modifiers_release_and_no_duplicate() {
@@ -846,6 +926,7 @@ mod tests {
     #[test]
     fn temporary_focus_loss_is_sticky() {
         let (mut a, mut os) = pending();
+        a.copy_prompt = true;
         a.pending = false;
         os.focus = 8;
         a.tick(&mut os);
@@ -980,6 +1061,7 @@ mod tests {
     fn editor_recheck_does_not_override_real_changes() {
         for moved in [false, true] {
             let (mut a, mut os) = pending();
+            a.copy_prompt = true;
             a.input = InputMode::Editable;
             a.written = "При".into();
             a.last_write = Some(Instant::now() - Duration::from_millis(150));
@@ -1012,8 +1094,13 @@ mod tests {
         os.typed = "До: Скоро".into();
         a.interrupted(&mut os, "Микрофон отключён");
         assert_eq!(os.typed, "До: Скоро");
-        assert_eq!(a.mode, Mode::Manual);
+        assert_eq!(a.mode, Mode::Notice);
+        assert_eq!(a.status, "Микрофон отключён");
         assert_eq!(a.last_text, "Скоро начнётся встреча");
+        a.copy_prompt = true;
+        a.draft = "Скоро".into();
+        a.interrupted(&mut os, "Микрофон отключён");
+        assert_eq!(a.mode, Mode::Manual);
         a.interrupted(&mut os, "Нет данных");
         assert_eq!(a.mode, Mode::Notice);
     }
@@ -1092,6 +1179,10 @@ mod tests {
     fn custom_settings_roundtrip() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
+        assert!(!a.copy_prompt && !read_copy_prompt(&a.config()));
+        assert!(!read_copy_prompt("0 1 1\nchord 3 81\naccent 20CCAA\n"));
+        assert!(!read_copy_prompt("0 1 1\ncopy_prompt ?\n"));
+        a.act(Action::CopyPrompt(true), &mut os);
         a.act(Action::Key(Chord { mods: 3, key: 81 }), &mut os);
         a.act(Action::Accent(0x20ccaa), &mut os);
         a.source = audio::Source {
@@ -1100,6 +1191,9 @@ mod tests {
         };
         a.pinned = Some((-8, 212));
         let data = a.config();
+        assert!(read_copy_prompt(&data));
+        a.act(Action::CopyPrompt(false), &mut os);
+        assert!(!read_copy_prompt(&a.config()));
         assert_eq!(stored_position(&data), a.pinned);
         assert_eq!(read_accent(&data), a.accent);
         assert_eq!(read_source(&data), a.source);

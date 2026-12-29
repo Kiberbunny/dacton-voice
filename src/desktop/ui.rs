@@ -9,6 +9,8 @@ use tiny_skia::{Color, FillRule, LineCap, Paint, PathBuilder, Pixmap, Stroke, Tr
 
 type Box4 = [f32; 4];
 const W: u32 = 184;
+const COPY_WIDTH: u32 = 212;
+const CLOSE_WIDTH: u32 = 42;
 const N: usize = 15;
 const STEP: f32 = 0.047;
 const FG: u32 = 0xf3f4f5;
@@ -16,7 +18,7 @@ const DIM: u32 = 0xa7adb3;
 const EDGE: u32 = 0x42474d;
 pub fn size(mode: Mode) -> (u32, u32) {
     let w = match mode {
-        Mode::Manual => 232,
+        Mode::Manual => COPY_WIDTH + CLOSE_WIDTH,
         Mode::Notice => 304,
         _ => W,
     };
@@ -28,6 +30,7 @@ pub fn hit(a: &App, x: f32, y: f32) -> Option<Action> {
         return None;
     }
     match a.mode {
+        Mode::Manual if x >= COPY_WIDTH as f32 => Some(Action::Hide),
         Mode::Manual => Some(Action::Copy),
         Mode::Notice | Mode::Copied => Some(Action::Hide),
         Mode::Live | Mode::Opening if (18.0..46.).contains(&x) || x >= 153. => Some(Action::Toggle),
@@ -285,15 +288,34 @@ pub fn render(a: &App, s: f32) -> Pixmap {
             );
         }
     } else {
-        let c = if a.hover.is_some() { accent } else { FG };
+        let c = if a.hover == Some(Action::Hide) {
+            accent
+        } else {
+            FG
+        };
         match a.mode {
             Mode::Manual => {
+                let c = if a.hover == Some(Action::Copy) {
+                    accent
+                } else {
+                    FG
+                };
                 art.cv.rect([14., 11., 12., 14.], 2., c);
                 art.cv.rect([15.5, 12.5, 9., 11.], 1., PAPER);
                 art.cv.rect([17., 14., 16., 18.], 3., PAPER);
                 art.cv.rect([19., 16., 12., 14.], 2., c);
                 art.cv.rect([20.5, 17.5, 9., 11.], 1., PAPER);
                 art.text("Скопировать диктовку", 44., 20., 14., 1, c);
+                let x = COPY_WIDTH as f32 + CLOSE_WIDTH as f32 / 2.;
+                art.cv.rect([COPY_WIDTH as f32, 10., 1., 20.], 0., EDGE);
+                let close = if a.hover == Some(Action::Hide) {
+                    art.cv.rect([x - 14., 6., 28., 28.], 6., 0x35383d);
+                    FG
+                } else {
+                    DIM
+                };
+                art.cv.line(&[(x - 4.5, 15.5), (x + 4.5, 24.5)], 1.6, close);
+                art.cv.line(&[(x - 4.5, 24.5), (x + 4.5, 15.5)], 1.6, close);
             }
             Mode::Copied => {
                 art.cv
@@ -355,10 +377,25 @@ mod tests {
         }
         a.mode(Mode::Manual);
         assert_eq!(hit(&a, 20., 20.), Some(Action::Copy));
+        assert_eq!(hit(&a, 190., 20.), Some(Action::Copy));
+        assert_eq!(hit(&a, 233., 20.), Some(Action::Hide));
+        assert_eq!(hit(&a, 255., 20.), None);
+        a.press((0, 0), (0, 0), 210., 20., 1.);
+        assert_eq!(a.release(213., 20.), None);
+        a.press((0, 0), (0, 0), 233., 20., 1.);
+        assert_eq!(a.release(233., 20.), Some(Action::Hide));
         let Ok(dir) = std::env::var("GOVORI_PREVIEW") else {
             return;
         };
         let path = std::path::Path::new(&dir);
+        a.point(233., 20.);
+        render(&a, 2.)
+            .save_png(path.join("manual-close.png"))
+            .unwrap();
+        a.point(90., 20.);
+        render(&a, 2.)
+            .save_png(path.join("manual-copy.png"))
+            .unwrap();
         for px in [16, 20, 24, 32, 40, 48, 64, 128, 256, 512, 1024] {
             icon(px, false)
                 .save_png(path.join(format!("app{px}.png")))
