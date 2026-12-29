@@ -106,26 +106,6 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  macos-universal:
-    name: macOS Universal
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Rust targets
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - name: Build universal app
-        run: sh packaging/macos.sh
-      - name: Package app
-        run: |
-          mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent "target/SKVOZA VOICE.app" "dist/SKVOZA-VOICE-macOS-universal.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: voice-macos-universal
-          path: dist/SKVOZA-VOICE-macOS-universal.zip
-          if-no-files-found: error
-
   release:
     name: Release
     needs:
@@ -133,7 +113,6 @@ jobs:
       - windows-arm64
       - linux-x64
       - linux-arm64
-      - macos-universal
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

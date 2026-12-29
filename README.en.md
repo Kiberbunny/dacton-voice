@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.md)
 
-Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE types into the active text field on Windows, Linux and macOS. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
+Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
@@ -16,22 +16,21 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Windows 10 / 11 · ARM64 | EXE |
 | Linux · x64 | binary and `.deb` |
 | Linux · ARM64 | binary and `.deb` |
-| macOS 14.2+ · Apple Silicon / Intel | universal `.zip` |
 
-On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. The Mac build has an ad hoc signature and has yet to be tested on a physical Mac.
+On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**.
 
 ## First dictation
 
 1. Open SKVOZA VOICE. Settings appear on first launch. The interface is in Russian. Select your microphone and speech language under **Язык речи**. The default is Russian.
-2. Close settings with **Esc** or the close button. The app stays in the system tray or menu bar.
-3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space** (Control on Mac). Wait for the microphone and timer, then speak. Keep the same field focused.
+2. Close settings with **Esc** or the close button. The app stays in the system tray.
+3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
 4. Press the shortcut again or click the stop button. The app finishes the last words and leaves the text in the field. It does not press Enter.
 
 Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice --cancel`.
 
 ## Settings
 
-Click the tray icon or the menu bar icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
+Click the tray icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
 
 ![SKVOZA VOICE settings on Windows](docs/panel.png)
 
@@ -74,15 +73,11 @@ After installation, the app appears in the application menu as **SKVOZA VOICE** 
 
 **Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
 
-## macOS 14.2+ · Apple Silicon and Intel
-
-Extract the ZIP and move **SKVOZA VOICE.app** to Applications. Grant microphone access. For automatic typing, enable SKVOZA VOICE in **System Settings → Privacy & Security → Accessibility**. If access is unavailable, copy the transcript from the menu and press ⌘V. The universal build is ad hoc signed, without Developer ID or Apple notarization. macOS may block it. You can also build from source on your Mac.
-
 ## Privacy and text entry
 
 The microphone opens when you start recording. A session lasts up to about five minutes. The app keeps the latest transcript in memory for up to five minutes for the copy action. It does not archive recordings or transcripts on disk. Your editor and clipboard manager may keep their own history.
 
-In compatible Windows and macOS fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
+In compatible Windows fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
 
 On Windows, the app gives the editor up to 1.2 seconds to reflect its last edit. Recognition continues during that interval. If automatic typing stops, **Без ввода** appears under the meter. If the audio stream fails, the app keeps the text already entered. You can copy the latest transcript from the tray for up to five minutes even if the prompt is off or has already closed.
 
@@ -103,16 +98,7 @@ cargo build --release --locked
 cargo deb --no-build --locked
 ```
 
-For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, install the `aarch64-unknown-linux-gnu` target and a matching linker.
-
-For the universal Mac app, install Xcode Command Line Tools and run the following from the project directory.
-
-```sh
-rustup target add aarch64-apple-darwin x86_64-apple-darwin
-sh packaging/macos.sh
-```
-
-The result is `target/SKVOZA VOICE.app`. The app is ad hoc signed locally with `codesign`. See the [test report in Russian](docs/TESTS.md) for tested environments and limitations.
+For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, install the `aarch64-unknown-linux-gnu` target and a matching linker. See the [test report in Russian](docs/TESTS.md) for tested environments and limitations.
 
 ## License
 
