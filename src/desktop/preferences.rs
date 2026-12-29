@@ -805,7 +805,7 @@ impl Art {
         if a.wayland && a.portal_label.is_none() {
             self.text("Сочетание в Wayland", 28., 271., 15., 1, INK);
             self.text("Назначьте команду", 28., 294., 13., 0, SECONDARY);
-            self.text("skvoza-voice --toggle", 246., 283., 14., 3, tint);
+            self.text("skvoza-voice-clean --toggle", 246., 283., 14., 3, tint);
         } else {
             self.text("Горячие клавиши", 28., 271., 15., 1, INK);
             let capturing = a.prefs.capturing();

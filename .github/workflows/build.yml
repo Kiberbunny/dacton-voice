@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/skvoza-voice.exe dist/SKVOZA-VOICE-Windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/SKVOZA-VOICE-Windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
           name: voice-windows-x64
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/skvoza-voice.exe dist/SKVOZA-VOICE-Windows-ARM64.exe
+          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/SKVOZA-VOICE-Windows-ARM64.exe
       - uses: actions/upload-artifact@v4
         with:
           name: voice-windows-arm64
@@ -60,18 +60,29 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev squashfs-tools
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
+      - name: Install appimagetool
+        run: |
+          case "$(uname -m)" in
+            x86_64) arch=x86_64 ;;
+            aarch64) arch=aarch64 ;;
+            *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
+          chmod +x /tmp/appimagetool
       - name: Build
         run: cargo build --release --locked
       - name: Build .deb
         run: cargo deb --no-build --locked
+      - name: Build AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice dist/SKVOZA-VOICE-Linux-x64
+          cp target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-x64
           cp target/debian/*.deb dist/
       - uses: actions/upload-artifact@v4
         with:
@@ -87,18 +98,29 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev squashfs-tools
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
+      - name: Install appimagetool
+        run: |
+          case "$(uname -m)" in
+            x86_64) arch=x86_64 ;;
+            aarch64) arch=aarch64 ;;
+            *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
+          chmod +x /tmp/appimagetool
       - name: Build
         run: cargo build --release --locked
       - name: Build .deb
         run: cargo deb --no-build --locked
+      - name: Build AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-ARM64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice dist/SKVOZA-VOICE-Linux-ARM64
+          cp target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-ARM64
           cp target/debian/*.deb dist/
       - uses: actions/upload-artifact@v4
         with:

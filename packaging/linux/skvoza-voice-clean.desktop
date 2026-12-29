@@ -2,8 +2,8 @@
 Type=Application
 Name=SKVOZA VOICE
 Comment=Локальная диктовка с TinyASR
-Exec=skvoza-voice
-Icon=skvoza-voice
+Exec=skvoza-voice-clean
+Icon=skvoza-voice-clean
 Terminal=false
 Categories=Utility;AudioVideo;
 StartupNotify=false

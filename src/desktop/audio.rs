@@ -1,4 +1,4 @@
-use skvoza_voice::{Convert, LIMIT, RATE, Speech};
+use skvoza_voice_clean::{Convert, LIMIT, RATE, Speech};
 use std::sync::{
     Arc,
     atomic::{AtomicU8, Ordering},

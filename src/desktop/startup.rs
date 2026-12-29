@@ -90,7 +90,7 @@ mod platform {
     }
     fn entry_for(exe: &Path) -> Option<String> {
         let exe = if exe.parent() == Some(Path::new("/usr/bin")) {
-            Path::new("skvoza-voice")
+            Path::new("skvoza-voice-clean")
         } else {
             exe
         };
@@ -140,10 +140,10 @@ mod platform {
     #[cfg(test)]
     #[test]
     fn system_install_uses_command_name() {
-        let system = entry_for(Path::new("/usr/bin/skvoza-voice")).unwrap();
-        assert!(system.contains("Exec=\"skvoza-voice\"\n"));
-        let portable = entry_for(Path::new("/tmp/skvoza-voice")).unwrap();
-        assert!(portable.contains("Exec=\"/tmp/skvoza-voice\"\n"));
+        let system = entry_for(Path::new("/usr/bin/skvoza-voice-clean")).unwrap();
+        assert!(system.contains("Exec=\"skvoza-voice-clean\"\n"));
+        let portable = entry_for(Path::new("/tmp/skvoza-voice-clean")).unwrap();
+        assert!(portable.contains("Exec=\"/tmp/skvoza-voice-clean\"\n"));
     }
 }
 

@@ -14,10 +14,10 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | --- | --- |
 | Windows 10 / 11 · x64 | EXE |
 | Windows 10 / 11 · ARM64 | EXE |
-| Linux · x64 | binary and `.deb` |
-| Linux · ARM64 | binary and `.deb` |
+| Linux · x64 | binary, `.deb` and AppImage |
+| Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**.
+On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x SKVOZA-VOICE-Linux-*.AppImage`.
 
 ## First dictation
 
@@ -26,7 +26,7 @@ On Windows, the EXE runs on its own. On Wayland, paste the finished transcript w
 3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
 4. Press the shortcut again or click the stop button. The app finishes the last words and leaves the text in the field. It does not press Enter.
 
-Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice --cancel`.
+Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice-clean --cancel`.
 
 ## Settings
 
@@ -57,7 +57,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 Install the `.deb` package on Ubuntu or Debian:
 
 ```sh
-sudo apt install ./skvoza-voice_*.deb
+sudo apt install ./skvoza-voice-clean_*.deb
 ```
 
 For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
@@ -67,11 +67,11 @@ cd packaging/arch
 makepkg -si
 ```
 
-After installation, the app appears in the application menu as **SKVOZA VOICE** and can be launched with `skvoza-voice`. You can also extract an archive and run `./skvoza-voice`. For settings without a tray icon, run `skvoza-voice --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+After installation, the app appears in the application menu as **SKVOZA VOICE** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
-**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
+**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice-clean --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
 
 ## Privacy and text entry
 

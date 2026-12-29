@@ -1,5 +1,5 @@
 # Maintainer: Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>
-pkgname=skvoza-voice
+pkgname=skvoza-voice-clean
 pkgver=0.5.3
 pkgrel=1
 pkgdesc="SKVOZA VOICE — локальная диктовка с TinyASR"
@@ -18,9 +18,9 @@ build() {
 
 package() {
   cd "$srcdir/skvoza-voice-clean-main"
-  install -Dm755 target/release/skvoza-voice "$pkgdir/usr/bin/skvoza-voice"
-  install -Dm644 packaging/linux/skvoza-voice.desktop "$pkgdir/usr/share/applications/skvoza-voice.desktop"
-  install -Dm644 assets/skvoza-voice.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/skvoza-voice.png"
+  install -Dm755 target/release/skvoza-voice-clean "$pkgdir/usr/bin/skvoza-voice-clean"
+  install -Dm644 packaging/linux/skvoza-voice-clean.desktop "$pkgdir/usr/share/applications/skvoza-voice-clean.desktop"
+  install -Dm644 assets/skvoza-voice-clean.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/skvoza-voice-clean.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 THIRD-PARTY.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY.txt"
 }

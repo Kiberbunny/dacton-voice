@@ -89,7 +89,7 @@ impl Window {
             id,
             AtomEnum::WM_CLASS,
             AtomEnum::STRING,
-            b"skvoza-voice\0SkvozaVoice\0",
+            b"skvoza-voice-clean\0SkvozaVoice\0",
         )?;
         c.change_property8(
             PropMode::REPLACE,

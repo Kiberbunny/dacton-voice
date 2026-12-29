@@ -5,8 +5,8 @@
   <key>CFBundleName</key><string>SKVOZA VOICE</string>
   <key>CFBundleDisplayName</key><string>SKVOZA VOICE</string>
   <key>CFBundleIdentifier</key><string>app.skvoza.voice</string>
-  <key>CFBundleExecutable</key><string>skvoza-voice</string>
-  <key>CFBundleIconFile</key><string>skvoza-voice.icns</string>
+  <key>CFBundleExecutable</key><string>skvoza-voice-clean</string>
+  <key>CFBundleIconFile</key><string>skvoza-voice-clean.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleShortVersionString</key><string>0.5.3</string>

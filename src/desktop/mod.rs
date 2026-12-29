@@ -252,7 +252,7 @@ impl App {
         let _ = std::thread::Builder::new()
             .stack_size(12 * 1024 * 1024)
             .spawn(|| {
-                let _ = skvoza_voice::models();
+                let _ = skvoza_voice_clean::models();
             });
         let mut app = Self {
             pinned: stored_position(&data),
@@ -981,7 +981,7 @@ mod tests {
             .into_samples::<i16>()
             .map(|s| s.unwrap() as f32 / 32768.)
             .collect();
-        let mut speech = skvoza_voice::Speech::new(0).unwrap();
+        let mut speech = skvoza_voice_clean::Speech::new(0).unwrap();
         let (mut a, mut os) = pending();
         a.pending = false;
         a.mode(Mode::Live);
