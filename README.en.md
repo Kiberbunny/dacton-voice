@@ -18,15 +18,15 @@ You can also support the project directly with **USDT on Ethereum (ERC-20)**.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
-## Download the public release 0.5.1
+## Download SKVOZA VOICE 0.5.2
 
 | Platform | Download |
 | --- | --- |
-| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.zip) |
-| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
-| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-macOS-universal.zip) |
+| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Windows-x86_64.zip) |
+| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
+| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-macOS-universal.zip) |
 
-[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.1) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SHA256SUMS.txt)
+[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.2) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SHA256SUMS.txt)
 
 On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. The Mac build has an ad hoc signature and has yet to be tested on a physical Mac.
 
@@ -80,7 +80,7 @@ The microphone opens when you start recording. A session lasts up to about five 
 
 In compatible Windows and macOS fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
 
-In the local 0.5.2 Windows build, the app gives the editor up to 1.2 seconds to reflect its last edit. Recognition continues during that interval. If automatic typing stops, **Без ввода** appears under the meter. After recording ends, the copy action remains visible for 15 seconds. If the audio stream fails, the app keeps the text already entered and offers a copy of the latest available transcript.
+On Windows, the app gives the editor up to 1.2 seconds to reflect its last edit. Recognition continues during that interval. If automatic typing stops, **Без ввода** appears under the meter. After recording ends, the copy action remains visible for 15 seconds. If the audio stream fails, the app keeps the text already entered and offers a copy of the latest available transcript.
 
 ## Build and test
 

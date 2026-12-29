@@ -18,15 +18,15 @@
 
 ![Индикатор диктовки с микрофоном, шкалой громкости и таймером](docs/dictation.gif)
 
-## Скачать публичную версию 0.5.1
+## Скачать SKVOZA VOICE 0.5.2
 
 | Платформа | Скачать |
 | --- | --- |
-| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Windows-x86_64.zip) |
-| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
-| macOS 14.2+ · Apple Silicon / Intel · тестовая версия | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-macOS-universal.zip) |
+| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Windows-x86_64.zip) |
+| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
+| macOS 14.2+ · Apple Silicon / Intel · тестовая версия | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-macOS-universal.zip) |
 
-[Описание релиза](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.1) · [Исходный код](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.1/SHA256SUMS.txt)
+[Описание релиза](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.2) · [Исходный код](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.2/SHA256SUMS.txt)
 
 В Windows достаточно одного EXE. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. Сборка для Mac подписана локально и пока не проверена на физическом устройстве.
 
@@ -64,9 +64,9 @@
 ## Как обновляется текст
 
 В совместимых полях Windows и macOS появляются промежуточные слова. По мере распознавания SKVOZA VOICE уточняет окончание фразы и пунктуацию. Перед исправлением программа проверяет положение курсора и ранее введённый текст. Для этого она может читать текст из активного поля.
-В локальной версии 0.5.2 для Windows программа даёт редактору до 1,2 секунды после ввода, чтобы отобразить последнюю правку. Пока редактор догоняет, распознавание продолжается. После сверки текста в поле попадает самый свежий вариант фразы.
+В Windows программа даёт редактору до 1,2 секунды после ввода, чтобы отобразить последнюю правку. Пока редактор догоняет, распознавание продолжается. После сверки текста в поле попадает самый свежий вариант фразы.
 
-Если автоматический ввод остановлен, во время записи под шкалой появляется надпись **«Без ввода»**. После остановки на 15 секунд появится кнопка **«Скопировать диктовку»**. При обрыве записи программа сохраняет уже введённые слова и предлагает скопировать распознанную часть фразы. Галочка подтверждает копирование. Если появился восклицательный знак, откройте меню трея, чтобы увидеть причину.
+Если автоматический ввод остановлен, во время записи под шкалой появляется надпись **«Без ввода»**. После завершения записи на 15 секунд появится кнопка **«Скопировать диктовку»**. При обрыве записи программа сохраняет уже введённые слова и предлагает скопировать распознанную часть фразы. Галочка подтверждает копирование. Если появился восклицательный знак, откройте меню трея, чтобы увидеть причину.
 
 В полях без поддержки таких исправлений программа дописывает только подтверждённые фразы. Поэтому короткая диктовка иногда появляется целиком после паузы или остановки. Если при старте выделен текст, первая вставка может заменить выделение. Для важных документов проверьте работу на короткой фразе. Защищённые поля, игры, редакторы со своим управлением курсором и окна с повышенными правами могут не принимать ввод. Не используйте диктовку для паролей. Некоторые приложения скрывают смену поля внутри одного окна.
 
