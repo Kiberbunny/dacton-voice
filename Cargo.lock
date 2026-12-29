@@ -1120,7 +1120,7 @@ dependencies = [
 
 [[package]]
 name = "skvoza-voice"
-version = "0.5.4"
+version = "0.5.3"
 dependencies = [
  "ab_glyph",
  "arboard",

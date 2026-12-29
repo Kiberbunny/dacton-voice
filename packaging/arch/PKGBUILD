@@ -1,6 +1,6 @@
 # Maintainer: Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>
 pkgname=skvoza-voice
-pkgver=0.5.4
+pkgver=0.5.3
 pkgrel=1
 pkgdesc="SKVOZA VOICE — локальная диктовка с TinyASR"
 arch=('x86_64' 'aarch64')
