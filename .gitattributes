@@ -1,0 +1,8 @@
+* text=auto eol=lf
+vendor/** -text
+*.ttf binary
+*.ico binary
+*.icns binary
+*.png binary
+*.gif binary
+*.gz binary

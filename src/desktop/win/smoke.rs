@@ -1,0 +1,330 @@
+//! Interactive test with an isolated native edit field. The test binary uses a WAV in place of a mic.
+use super::*;
+use std::time::{Duration, Instant};
+
+fn wait_until(timeout: u64, mut ok: impl FnMut() -> bool) -> bool {
+    let start = Instant::now();
+    unsafe {
+        while start.elapsed() < Duration::from_millis(timeout) {
+            let mut msg = MSG::default();
+            while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            if ok() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    false
+}
+unsafe fn chord(target: HWND, keys: &[u16]) {
+    unsafe {
+        assert_eq!(
+            GetForegroundWindow(),
+            target,
+            "Skipping synthetic input outside the test window"
+        );
+        assert_eq!(GetFocus(), target);
+        let mut events = vec![];
+        for (vk, up) in keys
+            .iter()
+            .map(|k| (*k, false))
+            .chain(keys.iter().rev().map(|k| (*k, true)))
+        {
+            events.push(INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: vk,
+                        dwFlags: if up { KEYEVENTF_KEYUP } else { 0 },
+                        ..Default::default()
+                    },
+                },
+            });
+        }
+        assert_eq!(
+            SendInput(
+                events.len() as u32,
+                events.as_ptr(),
+                size_of::<INPUT>() as i32
+            ),
+            events.len() as u32
+        );
+    }
+}
+#[test]
+#[ignore = "interactive, set GOVORI_TEST_WAV to Russian PCM16 WAV"]
+fn type_in_native_edit() {
+    exercise(false);
+}
+#[test]
+#[ignore = "interactive UI Automation test with a RichEdit control"]
+fn type_in_rich_edit() {
+    exercise(true);
+}
+fn exercise(rich: bool) {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    assert!(std::env::var("GOVORI_TEST_WAV").is_ok());
+    if let Some(input) = cpal::default_host().default_input_device() {
+        println!("Default input config: {:?}", input.default_input_config());
+    }
+    unsafe {
+        assert!(
+            FindWindowW(WINDOW, null()).is_null(),
+            "Exit the existing instance first"
+        );
+        let prior = GetForegroundWindow();
+        let handle = std::thread::spawn(run);
+        assert!(wait_until(4000, || !FindWindowW(WINDOW, null()).is_null()));
+        let panel = FindWindowW(WINDOW, null());
+        wait_until(120, || false);
+        assert_eq!(IsWindowVisible(panel), 0, "startup must be tray-only");
+        if rich {
+            assert!(
+                !windows_sys::Win32::System::LibraryLoader::LoadLibraryW(w!("Msftedit.dll"))
+                    .is_null()
+            );
+        }
+        // Bind a chord via the real preferences before starting the RichEdit run.
+        // This exercises the modifiers in the window message queue, not a direct App action.
+        let hot = if rich {
+            [VK_CONTROL, VK_SHIFT, VK_F7]
+        } else {
+            [VK_CONTROL, VK_SHIFT, VK_SPACE]
+        };
+        if rich {
+            PostMessageW(panel, REOPEN, 0, 0);
+            let settings = FindWindowW(settings::CLASS, null());
+            assert!(wait_until(1400, || IsWindowVisible(settings) != 0
+                && GetForegroundWindow() == settings));
+            let dpi = GetDpiForWindow(settings) as i32;
+            let position = ((280 * dpi / 96) << 16 | (320 * dpi / 96)) as isize;
+            PostMessageW(settings, WM_LBUTTONDOWN, 1, position);
+            PostMessageW(settings, WM_LBUTTONUP, 0, position);
+            wait_until(130, || false);
+            assert_eq!(GetForegroundWindow(), settings);
+            let mut keys = vec![];
+            for (key, up) in hot
+                .iter()
+                .map(|k| (*k, false))
+                .chain(hot.iter().rev().map(|k| (*k, true)))
+            {
+                keys.push(INPUT {
+                    r#type: INPUT_KEYBOARD,
+                    Anonymous: INPUT_0 {
+                        ki: KEYBDINPUT {
+                            wVk: key,
+                            dwFlags: if up { KEYEVENTF_KEYUP } else { 0 },
+                            ..Default::default()
+                        },
+                    },
+                });
+            }
+            assert_eq!(
+                SendInput(keys.len() as u32, keys.as_ptr(), size_of::<INPUT>() as i32),
+                keys.len() as u32
+            );
+            wait_until(130, || false);
+            PostMessageW(settings, WM_CLOSE, 0, 0);
+            assert!(wait_until(1500, || IsWindowVisible(settings) == 0));
+            println!("Captured Ctrl+Shift+F7");
+        }
+        let target = CreateWindowExW(
+            WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+            if rich { w!("RICHEDIT50W") } else { w!("EDIT") },
+            w!(""),
+            WS_POPUP | WS_BORDER | WS_VISIBLE | ES_AUTOHSCROLL as u32,
+            75,
+            120,
+            670,
+            52,
+            null_mut(),
+            null_mut(),
+            GetModuleHandleW(null()),
+            null(),
+        );
+        assert!(!target.is_null());
+        SetForegroundWindow(target);
+        SetFocus(target);
+        // Windows sometimes leaves focus with the previous app. Only the optional
+        // interactive harness may click, and only inside the verified test HWND.
+        if !wait_until(200, || {
+            GetForegroundWindow() == target && GetFocus() == target
+        }) && std::env::var("GOVORI_TEST_CLICK").as_deref() == Ok("1")
+        {
+            let mut old = POINT::default();
+            let point = POINT { x: 120, y: 140 };
+            assert_ne!(GetCursorPos(&mut old), 0);
+            assert_eq!(WindowFromPoint(point), target);
+            assert_ne!(SetCursorPos(point.x, point.y), 0);
+            let mut actual = POINT::default();
+            let pressed = [MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP].map(|flags| INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 {
+                    mi: MOUSEINPUT {
+                        dwFlags: flags,
+                        ..Default::default()
+                    },
+                },
+            });
+            if GetCursorPos(&mut actual) != 0 && WindowFromPoint(actual) == target {
+                SendInput(2, pressed.as_ptr(), size_of::<INPUT>() as i32);
+                wait_until(150, || {
+                    GetForegroundWindow() == target && GetFocus() == target
+                });
+            }
+            if GetCursorPos(&mut actual) != 0 && actual.x == point.x && actual.y == point.y {
+                SetCursorPos(old.x, old.y);
+            }
+        }
+        assert!(wait_until(2000, || GetForegroundWindow() == target
+            && GetFocus() == target));
+
+        let hud = || {
+            let mut rect = RECT::default();
+            GetWindowRect(panel, &mut rect);
+            rect.bottom - rect.top
+        };
+        let full = (GetDpiForWindow(target) as f32 * 40. / 96.).round() as i32;
+        let read = || {
+            let mut b = [0; 512];
+            let n = GetWindowTextW(target, b.as_mut_ptr(), 512);
+            String::from_utf16_lossy(&b[..n as usize])
+        };
+        let prefix = "до [";
+        let initial = wide("до [] после");
+        SetWindowTextW(target, initial.as_ptr());
+        let start = prefix.encode_utf16().count();
+        SendMessageW(
+            target,
+            windows_sys::Win32::UI::Controls::EM_SETSEL,
+            start,
+            start as isize,
+        );
+        chord(target, &hot);
+        assert!(
+            wait_until(2000, || (hud() - full).abs() <= 1
+                && IsWindowVisible(panel) != 0),
+            "did not receive hotkey"
+        );
+        assert!(
+            wait_until(3000, || read().contains("Привет")),
+            "no live words, got {:?}",
+            read()
+        );
+        println!("Before stop, {} px HUD, field {:?}", hud(), read());
+        let rect = || {
+            let mut b = RECT::default();
+            GetWindowRect(panel, &mut b);
+            b
+        };
+        let before = rect();
+        let coords = |x: i32, y: i32| ((y << 16) | (x & 65535)) as isize;
+        PostMessageW(panel, WM_LBUTTONDOWN, 1, coords(12, 21));
+        PostMessageW(panel, WM_MOUSEMOVE, 1, coords(207, 194));
+        assert!(
+            wait_until(500, || rect().left == before.left + 195
+                && rect().top == before.top + 173),
+            "drag did not move the strip"
+        );
+        PostMessageW(panel, WM_LBUTTONUP, 0, coords(12, 21));
+        wait_until(550, || false);
+        assert!(IsWindowVisible(panel) != 0 && rect().left == before.left + 195);
+        assert_eq!(GetFocus(), target);
+        // Exercise the non-activating window with an actual pointer gesture as well.
+        // Never press outside the test strip. Restore the pointer if still at our endpoint.
+        if !rich && std::env::var("GOVORI_TEST_CLICK").as_deref() == Ok("1") {
+            let at = rect();
+            let from = POINT {
+                x: at.left + 12,
+                y: at.top + 18,
+            };
+            let to = POINT {
+                x: from.x + 112,
+                y: from.y + 86,
+            };
+            let mut original = POINT::default();
+            assert_ne!(GetCursorPos(&mut original), 0);
+            let button = |flags| INPUT {
+                r#type: INPUT_MOUSE,
+                Anonymous: INPUT_0 {
+                    mi: MOUSEINPUT {
+                        dwFlags: flags,
+                        ..Default::default()
+                    },
+                },
+            };
+            assert_eq!(WindowFromPoint(from), panel);
+            assert_ne!(SetCursorPos(from.x, from.y), 0);
+            wait_until(30, || false);
+            let mut current = POINT::default();
+            assert_ne!(GetCursorPos(&mut current), 0);
+            assert_eq!(WindowFromPoint(current), panel);
+            assert_eq!(GetForegroundWindow(), target);
+            assert_eq!(
+                SendInput(1, &button(MOUSEEVENTF_LEFTDOWN), size_of::<INPUT>() as i32),
+                1
+            );
+            wait_until(70, || false);
+            SetCursorPos(to.x, to.y);
+            wait_until(130, || false);
+            SendInput(1, &button(MOUSEEVENTF_LEFTUP), size_of::<INPUT>() as i32);
+            wait_until(100, || false);
+            if GetCursorPos(&mut current) != 0 && current.x == to.x && current.y == to.y {
+                SetCursorPos(original.x, original.y);
+            }
+            assert_eq!((rect().left, rect().top), (at.left + 112, at.top + 86));
+            assert_eq!(GetForegroundWindow(), target);
+            assert_eq!(GetFocus(), target);
+            println!("Pointer drag beyond strip passed");
+        }
+        let pinned = rect();
+        println!("Moved by 195,173. Field retained keyboard focus.");
+        assert_eq!(GetForegroundWindow(), target);
+        chord(target, &hot);
+        assert!(
+            wait_until(5000, || IsWindowVisible(panel) == 0
+                && GetWindowTextLengthW(target) > 45),
+            "no transcript"
+        );
+        wait_until(250, || false);
+        let mut buf = [0; 512];
+        let n = GetWindowTextW(target, buf.as_mut_ptr(), 512);
+        let text = String::from_utf16_lossy(&buf[..n as usize]);
+        println!("Native Edit received {text:?}");
+        assert_eq!(
+            text,
+            "до [Привет! Это проверка голосового ввода. Сегодня хорошая погода.] после"
+        );
+        assert!(!text.contains(['\n', '\r']));
+        chord(target, &hot);
+        assert!(
+            wait_until(3000, || GetWindowTextLengthW(target) > n),
+            "No live text for Esc"
+        );
+        assert_eq!(
+            (rect().left, rect().top),
+            (pinned.left, pinned.top),
+            "dragged position must survive another dictation"
+        );
+        println!("Reopened at the pinned location.");
+        chord(target, &[VK_ESCAPE]);
+        assert!(wait_until(1500, || IsWindowVisible(panel) == 0));
+        assert_eq!(read(), text, "Esc must restore adjacent text");
+        chord(target, &hot);
+        assert!(wait_until(3000, || GetWindowTextLengthW(target) > n));
+        let own = wide("Текст изменён вручную");
+        SetWindowTextW(target, own.as_ptr());
+        chord(target, &[VK_ESCAPE]);
+        assert!(wait_until(1500, || IsWindowVisible(panel) == 0));
+        assert_eq!(read(), "Текст изменён вручную");
+        PostMessageW(panel, WM_CLOSE, 0, 0);
+        DestroyWindow(target);
+        if !prior.is_null() {
+            SetForegroundWindow(prior);
+        }
+        handle.join().unwrap().unwrap();
+    }
+}

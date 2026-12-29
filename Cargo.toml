@@ -1,0 +1,58 @@
+[package]
+name = "skvoza-voice"
+version = "0.5.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "SKVOZA VOICE — локальная диктовка с TinyASR"
+
+[dependencies]
+tinyasr = { path = "vendor/tinyasr" }
+flate2 = "1.1"
+
+arboard = { version = "3.7", default-features = false }
+tiny-skia = "0.12"
+ab_glyph = "0.2"
+
+[dev-dependencies]
+hound = "3.5"
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+cpal = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows = { version = "0.62", features = ["Win32_UI_Accessibility","Win32_System_Com","Win32_Foundation"] }
+windows-sys = { version="0.61", features=[
+ "Win32_Foundation","Win32_System_LibraryLoader","Win32_System_Threading",
+ "Win32_UI_Shell","Win32_UI_Input_KeyboardAndMouse","Win32_UI_WindowsAndMessaging",
+ "Win32_UI_HiDpi","Win32_Graphics_Gdi","Win32_Graphics_Dwm","Win32_Security","Win32_UI_Controls"
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+serde_json = "1"
+ashpd = { version = "0.14.3", features = ["global_shortcuts"] }
+tokio = { version = "1", features = ["rt", "sync", "macros"] }
+futures-util = "0.3"
+x11rb = { version="0.13", features=["xtest","randr","shape"] }
+ksni = { version = "0.4", features = ["blocking"] }
+wayland-client = "0.31"
+wayland-protocols = { version="0.32", features=["client"] }
+tempfile = "3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSDate", "NSString", "NSData", "NSRunLoop", "NSTimer", "objc2-core-foundation"] }
+objc2-app-kit = { version="0.3", default-features=false, features=["std","libc","NSApplication","NSPanel","NSWindow","NSView","NSResponder","NSControl","NSCell","NSButton","NSImage","NSImageView","NSColor","NSScreen","NSStatusBar","NSStatusBarButton","NSStatusItem","NSEvent","NSRunningApplication","NSWorkspace","NSGraphics","NSGraphicsContext","NSMenu","NSMenuItem","NSImageCell","objc2-core-foundation"] }
+block2 = "0.6"
+global-hotkey = "0.11"
+
+[profile.release]
+opt-level = 3
+strip = "symbols"
+codegen-units = 4
+
+[profile.dev.package.tinyasr]
+opt-level = 3

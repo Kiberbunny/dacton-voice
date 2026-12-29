@@ -1,0 +1,11 @@
+/target/
+*.jks
+*.keystore
+*.p12
+.DS_Store
+/ios/*.xcodeproj/
+/apple/*.xcodeproj/
+/build/
+/.impeccable/
+/PRODUCT.md
+/DESIGN.md
