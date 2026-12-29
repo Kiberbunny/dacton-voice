@@ -146,8 +146,14 @@ jobs:
           pattern: voice-*
           path: dist
           merge-multiple: true
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases/generate-notes" \
+            -f tag_name="${GITHUB_REF_NAME}" --jq .body > release-notes.md
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.md
           files: dist/*
-          generate_release_notes: true
