@@ -194,9 +194,7 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     for i in 0..3 {
         list.push((Language(i), language(i)));
     }
-    if !a.wayland || a.portal_label.is_some() {
-        list.push((Capture, HOTKEY));
-    }
+    list.push((Capture, HOTKEY));
     if !a.wayland {
         list.push((Live(!a.live), [26., 323., 424., 57.]));
     }
@@ -802,63 +800,56 @@ impl Art {
         for (i, name) in LANGS.iter().enumerate() {
             self.choice(a, Action::Language(i), language(i), name, i == a.lang);
         }
-        if a.wayland && a.portal_label.is_none() {
-            self.text("Сочетание в Wayland", 28., 271., 15., 1, INK);
-            self.text("Назначьте команду", 28., 294., 13., 0, SECONDARY);
-            let value = self.fit("skvoza-voice-clean --toggle", 14., 3, 241.);
-            self.text(&value, 207., 281., 14., 3, tint);
+        self.text("Горячие клавиши", 28., 271., 15., 1, INK);
+        let capturing = a.prefs.capturing();
+        self.text(
+            if capturing {
+                "Esc для отмены"
+            } else {
+                "Старт и остановка"
+            },
+            28.,
+            293.,
+            13.,
+            0,
+            SECONDARY,
+        );
+        self.field(a, Action::Capture, HOTKEY, capturing);
+        if capturing {
+            self.center("Нажмите клавиши…", HOTKEY, 14., 3, tint);
         } else {
-            self.text("Горячие клавиши", 28., 271., 15., 1, INK);
-            let capturing = a.prefs.capturing();
+            let label = match &a.portal_label {
+                Some(t) if t.is_empty() => "Назначить…".into(),
+                Some(t) => t.clone(),
+                None => a.key.label(),
+            };
+            let size = (14. * 205. / self.text_width(&label, 14., 3)).clamp(10.5, 14.);
+            let value = self.fit(&label, size, 3, 206.);
             self.text(
-                if capturing {
-                    "Esc для отмены"
+                &value,
+                207.,
+                281.,
+                size,
+                3,
+                if a.bound || a.portal_label.is_some() {
+                    tint
                 } else {
-                    "Старт и остановка"
+                    WARNING
                 },
-                28.,
-                293.,
-                13.,
-                0,
+            );
+            self.cv.line(
+                &[
+                    (420., 284.),
+                    (429., 275.),
+                    (432., 278.),
+                    (423., 287.),
+                    (419., 288.),
+                    (420., 284.),
+                ],
+                1.45,
                 SECONDARY,
             );
-            self.field(a, Action::Capture, HOTKEY, capturing);
-            if capturing {
-                self.center("Нажмите клавиши…", HOTKEY, 14., 3, tint);
-            } else {
-                let label = match &a.portal_label {
-                    Some(t) if t.is_empty() => "Назначить…".into(),
-                    Some(t) => t.clone(),
-                    None => a.key.label(),
-                };
-                let size = (14. * 205. / self.text_width(&label, 14., 3)).clamp(10.5, 14.);
-                let value = self.fit(&label, size, 3, 206.);
-                self.text(
-                    &value,
-                    207.,
-                    281.,
-                    size,
-                    3,
-                    if a.bound || a.portal_label.is_some() {
-                        tint
-                    } else {
-                        WARNING
-                    },
-                );
-                self.cv.line(
-                    &[
-                        (420., 284.),
-                        (429., 275.),
-                        (432., 278.),
-                        (423., 287.),
-                        (419., 288.),
-                        (420., 284.),
-                    ],
-                    1.45,
-                    SECONDARY,
-                );
-                self.cv.line(&[(427., 277.), (430., 280.)], 1.35, SECONDARY);
-            }
+            self.cv.line(&[(427., 277.), (430., 280.)], 1.35, SECONDARY);
         }
         self.cv.rect([28., 319., 420., 1.], 0., EDGE);
         if a.wayland {
