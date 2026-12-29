@@ -18,7 +18,7 @@ You can also support the project directly with **USDT on Ethereum (ERC-20)**.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
-## Download SKVOZA VOICE 0.5.1
+## Download the public release 0.5.1
 
 | Platform | Download |
 | --- | --- |
@@ -79,6 +79,8 @@ Extract the ZIP and move **SKVOZA VOICE.app** to Applications. Grant microphone 
 The microphone opens when you start recording. A session lasts up to about five minutes. The app keeps the latest transcript in memory for up to five minutes for the copy action. It does not archive recordings or transcripts on disk. Your editor and clipboard manager may keep their own history.
 
 In compatible Windows and macOS fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
+
+In the local 0.5.2 Windows build, the app gives the editor up to 1.2 seconds to reflect its last edit. Recognition continues during that interval. If automatic typing stops, **Без ввода** appears under the meter. After recording ends, the copy action remains visible for 15 seconds. If the audio stream fails, the app keeps the text already entered and offers a copy of the latest available transcript.
 
 ## Build and test
 

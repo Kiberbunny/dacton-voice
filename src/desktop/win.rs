@@ -157,13 +157,13 @@ impl System for Win {
     fn end(&mut self) {
         self.field = None;
     }
-    fn revise(&mut self, old: &str, new: &str) -> Result<(), &'static str> {
+    fn revise(&mut self, old: &str, new: &str) -> Result<(), super::WriteError> {
         let before = self.focus();
         let field = self.field.as_ref().ok_or("Поле изменилось")?;
         if let Some(edit) = field.prepare(old, new)? {
             let items = edit_inputs(edit.backspaces, edit.suffix);
             if self.focus() != before || before.0 == 0 || self.modifiers() {
-                return Err("Поле изменилось");
+                return Err("Поле изменилось".into());
             }
             send_inputs(&items)?;
         }

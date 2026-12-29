@@ -1,4 +1,4 @@
-SKVOZA VOICE 0.5.1
+SKVOZA VOICE 0.5.2
 GPL-3.0-or-later — see LICENSE
 
 TinyASR source and en-ru-uk.tzf.gz — https://github.com/dkaraush/tinyasr

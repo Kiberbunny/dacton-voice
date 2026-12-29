@@ -199,11 +199,12 @@ impl System for Mac {
     fn end(&mut self) {
         self.field = None;
     }
-    fn revise(&mut self, old: &str, new: &str) -> Result<(), &'static str> {
+    fn revise(&mut self, old: &str, new: &str) -> Result<(), super::WriteError> {
         self.field
             .as_ref()
             .ok_or("Поле изменилось")?
             .revise(old, new)
+            .map_err(Into::into)
     }
     fn insert(&mut self, s: &str) -> Result<(), &'static str> {
         let pid = front();

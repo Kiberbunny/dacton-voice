@@ -1,4 +1,5 @@
 //! Verification for editing hypotheses. Never erase an unverified suffix.
+use super::super::WriteError;
 use super::{InputMode, gui_info, password_edit, wide};
 use windows::Win32::{System::Com::*, UI::Accessibility::*};
 use windows_sys::Win32::{
@@ -187,11 +188,7 @@ fn backspaces(text: &str) -> Result<usize, &'static str> {
 impl Field {
     /// Native Edit replacements are synchronous. For UIA, inspect ranges
     /// without changing the selection: Chromium reports Select asynchronously.
-    pub fn prepare<'a>(
-        &self,
-        old: &str,
-        new: &'a str,
-    ) -> Result<Option<Revision<'a>>, &'static str> {
+    pub fn prepare<'a>(&self, old: &str, new: &'a str) -> Result<Option<Revision<'a>>, WriteError> {
         let common = super::super::common_bytes(old, new);
         let suffix = &new[common..];
         let previous = &old[common..];
@@ -203,21 +200,21 @@ impl Field {
                     || password_edit(hwnd)
                     || position(hwnd) != Some(end)
                 {
-                    return Err(CHANGED);
+                    return Err(CHANGED.into());
                 }
                 if !old.is_empty() {
                     let mut buf = vec![0u16; end + 1];
                     let n = send(hwnd, WM_GETTEXT, buf.len(), buf.as_mut_ptr() as isize)
                         .ok_or(CHANGED)?;
                     if n < end || !buf[*start..end].iter().copied().eq(old.encode_utf16()) {
-                        return Err(CHANGED);
+                        return Err(CHANGED.into());
                     }
                 }
                 if old == new {
                     return Ok(None);
                 }
                 if gui_info().1.hwndFocus != hwnd || position(hwnd) != Some(end) {
-                    return Err(CHANGED);
+                    return Err(CHANGED.into());
                 }
                 let from = end - previous.encode_utf16().count();
                 if from != end {
@@ -226,7 +223,7 @@ impl Field {
                 let text = wide(suffix);
                 send(hwnd, EM_REPLACESEL, 1, text.as_ptr() as isize).ok_or(CHANGED)?;
                 if position(hwnd) != Some(from + suffix.encode_utf16().count()) {
-                    return Err("Проверьте поле ввода");
+                    return Err("Проверьте поле ввода".into());
                 }
                 Ok(None)
             }
@@ -241,15 +238,15 @@ impl Field {
                     .is_ok_and(|b| b.as_bool())
                     || !current.CurrentIsPassword().is_ok_and(|b| !b.as_bool())
                 {
-                    return Err(CHANGED);
+                    return Err(CHANGED.into());
                 }
                 let now = selection(&current).ok_or(CHANGED)?;
                 if old.is_empty() {
                     if now.CompareEndpoints(BEGIN, caret, BEGIN).ok() != Some(0) {
-                        return Err(CHANGED);
+                        return Err(CHANGED.into());
                     }
                 } else {
-                    verify_before(&now, old)?;
+                    verify_before(&now, old).map_err(|_| WriteError::Unconfirmed)?;
                 }
                 if old == new {
                     return Ok(None);
@@ -263,11 +260,11 @@ impl Field {
                         .is_ok_and(|b| b.as_bool())
                         || !latest.CurrentIsPassword().is_ok_and(|b| !b.as_bool())
                     {
-                        return Err(CHANGED);
+                        return Err(CHANGED.into());
                     }
                     let live = selection(&latest).ok_or(CHANGED)?;
                     if live.CompareEndpoints(BEGIN, &now, BEGIN).ok() != Some(0) {
-                        return Err(CHANGED);
+                        return Err(CHANGED.into());
                     }
                     verify_before(&live, previous)?;
                 }

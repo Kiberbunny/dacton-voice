@@ -75,6 +75,20 @@ enum InputMode {
     Blocked,
 }
 
+#[derive(Debug)]
+enum WriteError {
+    /// The editor has not confirmed the previous text. No input was sent.
+    #[cfg(any(windows, test))]
+    Unconfirmed,
+    Failed(&'static str),
+}
+
+impl From<&'static str> for WriteError {
+    fn from(reason: &'static str) -> Self {
+        Self::Failed(reason)
+    }
+}
+
 trait System {
     fn bind(&mut self, index: Chord) -> bool;
     fn escape(&mut self, on: bool);
@@ -84,8 +98,8 @@ trait System {
         InputMode::Append
     }
     fn end(&mut self) {}
-    fn revise(&mut self, _old: &str, _new: &str) -> Result<(), &'static str> {
-        Err("Поле изменилось")
+    fn revise(&mut self, _old: &str, _new: &str) -> Result<(), WriteError> {
+        Err("Поле изменилось".into())
     }
     fn insert(&mut self, text: &str) -> Result<(), &'static str>;
     fn copy(&mut self, text: &str) -> Result<(), &'static str> {
@@ -214,6 +228,7 @@ struct App {
     written: String,
     input: InputMode,
     last_write: Option<Instant>,
+    recheck_at: Option<Instant>,
     status: String,
     expires: Option<Instant>,
     dirty: bool,
@@ -269,6 +284,7 @@ impl App {
             written: String::new(),
             input: InputMode::Append,
             last_write: None,
+            recheck_at: None,
             status: String::new(),
             expires: None,
             dirty: true,
@@ -409,7 +425,7 @@ impl App {
         self.mode(if manual { Mode::Manual } else { Mode::Notice });
         self.status = text.into();
         self.expires =
-            Some(Instant::now() + Duration::from_millis(if manual { 6000 } else { 2800 }));
+            Some(Instant::now() + Duration::from_millis(if manual { 15000 } else { 2800 }));
     }
     fn copied(&mut self) {
         self.mode(Mode::Copied);
@@ -427,6 +443,7 @@ impl App {
         self.confirmed.clear();
         self.written.clear();
         self.last_write = None;
+        self.recheck_at = None;
         self.input = InputMode::Append;
         os.end();
         if self.escape {
@@ -570,33 +587,76 @@ impl App {
             _ => {}
         }
     }
-    fn stream(&mut self, os: &mut impl System) {
-        if !self.live
-            || self.wayland
-            || self.mode != Mode::Live
-            || self.changed_focus
-            || self
-                .last_write
-                .is_some_and(|t| t.elapsed() < Duration::from_millis(145))
-        {
-            return;
-        }
-        let next = if self.input == InputMode::Editable {
+    // Keep draining recognition events while the editor catches up. A recheck
+    // always uses the latest hypothesis or final result, never a queued edit.
+    fn write_latest(&mut self, os: &mut impl System) -> Option<Result<(), &'static str>> {
+        let next = if self.pending {
+            &self.last_text
+        } else if self.input == InputMode::Editable {
             &self.draft
         } else {
             &self.confirmed
         };
-        if next.is_empty() || next == &self.written || os.modifiers() || !self.safe(os) {
-            return;
+        if !self.pending && (next.is_empty() || next == &self.written) {
+            return None;
         }
+        if !self.safe(os) {
+            return Some(Err("Поле изменилось"));
+        }
+        if self
+            .last_write
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(145))
+            || self.recheck_at.is_some_and(|t| Instant::now() < t)
+        {
+            return None;
+        }
+        if os.modifiers() {
+            return (self.pending && self.started_wait.elapsed() >= Duration::from_secs(2))
+                .then_some(Err("Зажаты клавиши"));
+        }
+        self.recheck_at = None;
         match update(os, self.input, &self.written, next) {
             Ok(()) => {
-                self.written.clone_from(next);
-                self.last_write = Some(Instant::now());
+                if !self.pending {
+                    self.written.clone_from(next);
+                    self.last_write = Some(Instant::now());
+                }
+                Some(Ok(()))
             }
-            Err(_) => self.changed_focus = true,
+            #[cfg(any(windows, test))]
+            Err(WriteError::Unconfirmed) => {
+                if self
+                    .last_write
+                    .is_some_and(|t| t.elapsed() < Duration::from_millis(1200))
+                {
+                    self.recheck_at = Some(Instant::now() + Duration::from_millis(65));
+                    None
+                } else {
+                    Some(Err("Поле изменилось"))
+                }
+            }
+            Err(WriteError::Failed(reason)) => Some(Err(reason)),
         }
     }
+    fn interrupted(&mut self, os: &mut impl System, reason: &str) {
+        // A microphone/decoder error is not an explicit cancellation. Preserve
+        // the text in the editor and offer a copy of the last available result.
+        let partial = if !self.draft.is_empty() {
+            std::mem::take(&mut self.draft)
+        } else if !self.confirmed.is_empty() {
+            std::mem::take(&mut self.confirmed)
+        } else {
+            std::mem::take(&mut self.written)
+        };
+        let recover = !partial.is_empty();
+        if recover {
+            self.last_text = partial;
+            self.last_time = Instant::now();
+        }
+        self.stop(os);
+        self.message(reason, recover);
+    }
+
     fn tick(&mut self, os: &mut impl System) {
         self.collect_sources();
         if self.last_time.elapsed() > Duration::from_secs(300) && !self.last_text.is_empty() {
@@ -637,14 +697,8 @@ impl App {
                             self.last_text = t;
                             self.pending = true;
                         }
-                        failure => {
-                            self.retract(os);
-                            self.stop(os);
-                            self.message(
-                                &failure.err().unwrap_or_else(|| "Речь не распознана".into()),
-                                false,
-                            );
-                        }
+                        Err(reason) => self.interrupted(os, &reason),
+                        Ok(_) => self.interrupted(os, "Речь не распознана"),
                     }
                 }
             }
@@ -654,7 +708,14 @@ impl App {
             self.dirty = true;
         }
         if !self.pending {
-            self.stream(os);
+            if self.live
+                && !self.wayland
+                && self.mode == Mode::Live
+                && !self.changed_focus
+                && let Some(Err(_)) = self.write_latest(os)
+            {
+                self.changed_focus = true;
+            }
             return;
         }
         if self.wayland {
@@ -666,21 +727,8 @@ impl App {
             }
             return;
         }
-        if self
-            .last_write
-            .is_some_and(|t| t.elapsed() < Duration::from_millis(145))
-        {
+        let Some(outcome) = self.write_latest(os) else {
             return;
-        }
-        let outcome = if !self.safe(os) {
-            Err("Поле изменилось")
-        } else if os.modifiers() {
-            if self.started_wait.elapsed() < Duration::from_secs(2) {
-                return;
-            }
-            Err("Зажаты клавиши")
-        } else {
-            update(os, self.input, &self.written, &self.last_text)
         };
         self.stop(os);
         match outcome {
@@ -704,7 +752,7 @@ fn update(
     mode: InputMode,
     written: &str,
     next: &str,
-) -> Result<(), &'static str> {
+) -> Result<(), WriteError> {
     if mode == InputMode::Editable {
         return os.revise(written, next);
     }
@@ -712,7 +760,7 @@ fn update(
     if rest.is_empty() {
         return Ok(());
     }
-    os.insert(rest)
+    os.insert(rest).map_err(Into::into)
 }
 #[cfg(test)]
 mod tests {
@@ -734,12 +782,12 @@ mod tests {
         fn modifiers(&self) -> bool {
             self.keys
         }
-        fn revise(&mut self, old: &str, new: &str) -> Result<(), &'static str> {
+        fn revise(&mut self, old: &str, new: &str) -> Result<(), WriteError> {
             if let Some(prefix) = self.typed.strip_suffix(old) {
                 self.typed = format!("{prefix}{new}");
                 Ok(())
             } else {
-                Err("Поле изменилось")
+                Err(WriteError::Unconfirmed)
             }
         }
         fn insert(&mut self, t: &str) -> Result<(), &'static str> {
@@ -825,6 +873,151 @@ mod tests {
         a.act(Action::Cancel, &mut os);
         assert_eq!(os.typed, "До · Привет!");
     }
+    #[test]
+    fn delayed_editor_keeps_latest_hypothesis() {
+        let (mut a, mut os) = pending();
+        a.pending = false;
+        a.mode(Mode::Live);
+        a.input = InputMode::Editable;
+        a.draft = "Скоро".into();
+        a.tick(&mut os);
+        let queued = std::mem::take(&mut os.typed);
+        a.last_write = Some(Instant::now() - Duration::from_millis(170));
+        a.draft = "Скоро начнётся".into();
+        a.tick(&mut os);
+        assert!(os.typed.is_empty());
+        os.typed = queued;
+        assert!(a.recheck_at.is_some());
+        a.recheck_at = None;
+        a.draft = "Скоро начнётся встреча.".into();
+        a.tick(&mut os);
+        assert_eq!(os.typed, "Скоро начнётся встреча.");
+    }
+
+    #[test]
+    #[ignore = "set SKVOZA_TEST_FAST_WAV to 16 kHz mono PCM16 speech"]
+    fn rapid_speech_with_delayed_editor() {
+        let file = std::env::var("SKVOZA_TEST_FAST_WAV").unwrap();
+        let wav = hound::WavReader::open(file).unwrap();
+        assert_eq!(wav.spec().sample_rate, 16000);
+        assert_eq!(wav.spec().channels, 1);
+        let samples: Vec<_> = wav
+            .into_samples::<i16>()
+            .map(|s| s.unwrap() as f32 / 32768.)
+            .collect();
+        let mut speech = skvoza_voice::Speech::new(0).unwrap();
+        let (mut a, mut os) = pending();
+        a.pending = false;
+        a.mode(Mode::Live);
+        a.input = InputMode::Editable;
+        os.typed = "До | ".into();
+        let mut queued = None;
+        let (mut writes, mut waits, mut age) = (0, 0, 0u64);
+        for chunk in samples.chunks(640) {
+            speech.push(chunk);
+            (a.draft, a.confirmed) = speech.snapshot();
+            // Advance the editor clock in 40 ms frames without sleeping.
+            age += 40;
+            if age >= 360
+                && let Some(delivered) = queued.take()
+            {
+                os.typed = delivered;
+            }
+            if a.last_write.is_some() {
+                a.last_write = Some(Instant::now() - Duration::from_millis(age));
+            }
+            if let Some(t) = a.recheck_at {
+                a.recheck_at = Some(t - Duration::from_millis(40));
+            }
+            let before = os.typed.clone();
+            a.tick(&mut os);
+            assert!(!a.changed_focus);
+            if a.recheck_at.is_some() {
+                waits += 1;
+            }
+            if os.typed != before {
+                assert!(queued.is_none());
+                queued = Some(std::mem::replace(&mut os.typed, before));
+                writes += 1;
+                age = 0;
+            }
+        }
+        if let Some(delivered) = queued.take() {
+            os.typed = delivered;
+        }
+        a.last_text = speech.finish();
+        a.pending = true;
+        a.last_write = Some(Instant::now() - Duration::from_millis(400));
+        a.recheck_at = None;
+        a.mode(Mode::Busy);
+        a.tick(&mut os);
+        assert_eq!(a.mode, Mode::Hidden);
+        assert_eq!(os.typed, format!("До | {}", a.last_text));
+        assert!(writes > 5 && waits > 0);
+        println!(
+            "{} words, {writes} live writes, {waits} delayed ticks, full transcript matched",
+            a.last_text.split_whitespace().count()
+        );
+    }
+
+    #[test]
+    fn stop_during_editor_lag_waits_for_the_last_write_only() {
+        let (mut a, mut os) = pending();
+        a.input = InputMode::Editable;
+        a.written = "При".into();
+        a.last_write = Some(Instant::now() - Duration::from_millis(200));
+        a.tick(&mut os);
+        assert!(a.pending && a.recheck_at.is_some());
+        os.typed = "До: При".into();
+        a.recheck_at = None;
+        a.tick(&mut os);
+        a.tick(&mut os);
+        assert_eq!(os.typed, "До: Привет");
+        assert_eq!(a.mode, Mode::Hidden);
+    }
+
+    #[test]
+    fn editor_recheck_does_not_override_real_changes() {
+        for moved in [false, true] {
+            let (mut a, mut os) = pending();
+            a.input = InputMode::Editable;
+            a.written = "При".into();
+            a.last_write = Some(Instant::now() - Duration::from_millis(150));
+            a.tick(&mut os);
+            assert!(a.recheck_at.is_some());
+            if moved {
+                os.focus += 1;
+                os.typed = a.written.clone();
+            } else {
+                a.last_write = Some(Instant::now() - Duration::from_secs(2));
+                os.typed = "Ручной ввод".into();
+            }
+            let before = os.typed.clone();
+            a.recheck_at = None;
+            a.tick(&mut os);
+            assert_eq!(a.mode, Mode::Manual);
+            assert_eq!(os.typed, before);
+            assert_eq!(a.last_text, "Привет");
+        }
+    }
+
+    #[test]
+    fn interruption_preserves_draft_and_never_retracts_typed_text() {
+        let (mut a, mut os) = pending();
+        a.pending = false;
+        a.mode(Mode::Live);
+        a.input = InputMode::Editable;
+        a.written = "Скоро".into();
+        a.draft = "Скоро начнётся встреча".into();
+        os.typed = "До: Скоро".into();
+        a.interrupted(&mut os, "Микрофон отключён");
+        assert_eq!(os.typed, "До: Скоро");
+        assert_eq!(a.mode, Mode::Manual);
+        assert_eq!(a.last_text, "Скоро начнётся встреча");
+        a.interrupted(&mut os, "Нет данных");
+        assert_eq!(a.mode, Mode::Notice);
+    }
+
     #[test]
     fn unicode_prefix_and_shorter_final() {
         assert_eq!(common_bytes("Ёж 🦔 Кот", "Ёж 🦔 К"), "Ёж 🦔 К".len());

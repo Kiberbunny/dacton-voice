@@ -237,15 +237,20 @@ pub fn render(a: &App, s: f32) -> Pixmap {
             // A small light breathes inside the microphone even in a quiet room.
             let r = 0.95 + 0.85 * steady;
             art.cv.rect([32. - r, 18.5 - r, 2. * r, 2. * r], r, accent);
+            let paused = a.changed_focus && a.live && !a.wayland;
+            let (mid, height) = if paused { (11., 5.) } else { (20., 12.5) };
             for i in 0..N {
                 let amp = a.meter.amplitude(i);
                 let x = 49. + 4. * i as f32;
-                let half = 1.125 + (amp * 12.5) * ease;
+                let half = 1.125 + (amp * height) * ease;
                 art.cv.rect(
-                    [x, 20. - half, 2.25, 2. * half],
+                    [x, mid - half, 2.25, 2. * half],
                     1.125,
                     meter_tint(amp, i, accent),
                 );
+            }
+            if paused {
+                art.center("Без ввода", [44., 17., 68., 20.], 11.5, 1, FG);
             }
             art.center(&timer(time as u32), [110., 0., 47., 40.], 13.5, 3, FG);
         } else {
@@ -380,6 +385,13 @@ mod tests {
                 render(&a, s as f32)
                     .save_png(path.join(format!("{name}{s}.png")))
                     .unwrap();
+                if m == Mode::Live {
+                    a.changed_focus = true;
+                    render(&a, s as f32)
+                        .save_png(path.join(format!("paused{s}.png")))
+                        .unwrap();
+                    a.changed_focus = false;
+                }
             }
         }
         if let Ok(file) = std::env::var("GOVORI_TEST_WAV") {
