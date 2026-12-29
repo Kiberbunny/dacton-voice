@@ -1,8 +1,8 @@
-# SKVOZA VOICE
+# SKVOZA VOICE CLEAN
 
 **English** · [Русский](README.md)
 
-Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
+Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE CLEAN types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
@@ -21,7 +21,7 @@ On Windows, the EXE runs on its own. On Wayland, paste the finished transcript w
 
 ## First dictation
 
-1. Open SKVOZA VOICE. Settings appear on first launch. The interface is in Russian. Select your microphone and speech language under **Язык речи**. The default is Russian.
+1. Open SKVOZA VOICE CLEAN. Settings appear on first launch. The interface is in Russian. Select your microphone and speech language under **Язык речи**. The default is Russian.
 2. Close settings with **Esc** or the close button. The app stays in the system tray.
 3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
 4. Press the shortcut again or click the stop button. The app finishes the last words and leaves the text in the field. It does not press Enter.
@@ -32,7 +32,7 @@ Drag the dots or level meter to move the indicator. The app remembers the positi
 
 Click the tray icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
 
-![SKVOZA VOICE settings](docs/panel.png)
+![SKVOZA VOICE CLEAN settings](docs/panel.png)
 
 | Control | What it does |
 | --- | --- |
@@ -46,9 +46,9 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 
 ## Windows 10 and 11 · x64 and ARM64
 
-Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE CLEAN.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
-In compatible UI Automation fields, including Chromium editors, SKVOZA VOICE verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
+In compatible UI Automation fields, including Chromium editors, SKVOZA VOICE CLEAN verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
 To update, quit from the tray, replace the EXE and launch it again. Keep the same filename and location if you use launch at login.
 
@@ -67,7 +67,7 @@ cd packaging/arch
 makepkg -si
 ```
 
-After installation, the app appears in the application menu as **SKVOZA VOICE** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+After installation, the app appears in the application menu as **SKVOZA VOICE CLEAN** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
@@ -102,4 +102,4 @@ For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, inst
 
 ## License
 
-SKVOZA VOICE is released under [GPL-3.0-or-later](LICENSE). It includes [TinyASR at revision 39021c5](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b), `en-ru-uk.tzf.gz` and `silero_vad.onnx.gz`. See the [upstream model and training data notes](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md) and [third-party notices](THIRD-PARTY.txt).
+SKVOZA VOICE CLEAN is released under [GPL-3.0-or-later](LICENSE). It includes [TinyASR at revision 39021c5](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b), `en-ru-uk.tzf.gz` and `silero_vad.onnx.gz`. See the [upstream model and training data notes](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md) and [third-party notices](THIRD-PARTY.txt).

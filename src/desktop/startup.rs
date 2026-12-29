@@ -22,7 +22,7 @@ mod platform {
         enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE},
     };
     const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-    const NAME: &str = "SKVOZA VOICE";
+    const NAME: &str = "SKVOZA VOICE CLEAN";
     fn command() -> Result<String, &'static str> {
         let exe = std::env::current_exe().map_err(|_| FAILED)?;
         let cmd = format!("\"{}\"", exe.to_str().ok_or(FAILED)?);
@@ -64,7 +64,7 @@ mod platform {
         let root = RegKey::predef(HKEY_CURRENT_USER);
         let path = format!(r"Software\SkvozaVoiceTest-{}", std::process::id());
         let (key, _) = root.create_subkey(&path).unwrap();
-        let executable = r#""C:\Test folder\SKVOZA VOICE.exe""#;
+        let executable = r#""C:\Test folder\SKVOZA VOICE CLEAN.exe""#;
         assert_eq!(apply(&key, NAME, executable, true), Ok(true));
         assert_eq!(key.get_value::<String, _>(NAME).unwrap(), executable);
         assert_eq!(apply(&key, NAME, executable, false), Ok(false));
@@ -105,7 +105,7 @@ mod platform {
             .replace('\u{60}', "\\\\\u{60}")
             .replace('%', "%%");
         Some(format!(
-            "[Desktop Entry]\nType=Application\nName=SKVOZA VOICE\nExec=\"{escaped}\"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=SKVOZA VOICE CLEAN\nExec=\"{escaped}\"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
         ))
     }
     fn entry() -> Option<String> {

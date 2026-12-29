@@ -2,7 +2,7 @@
 pkgname=skvoza-voice-clean
 pkgver=0.5.3
 pkgrel=1
-pkgdesc="SKVOZA VOICE — локальная диктовка с TinyASR"
+pkgdesc="SKVOZA VOICE CLEAN — локальная диктовка с TinyASR"
 arch=('x86_64' 'aarch64')
 url="https://github.com/Kiberbunny/skvoza-voice-clean"
 license=('GPL-3.0-or-later')

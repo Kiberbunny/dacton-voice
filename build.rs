@@ -4,8 +4,8 @@ fn main() {
         println!("cargo:rerun-if-changed=assets/skvoza-voice-clean.ico");
         winresource::WindowsResource::new()
             .set_icon("assets/skvoza-voice-clean.ico")
-            .set("FileDescription", "SKVOZA VOICE — офлайн-диктовка")
-            .set("ProductName", "SKVOZA VOICE")
+            .set("FileDescription", "SKVOZA VOICE CLEAN — офлайн-диктовка")
+            .set("ProductName", "SKVOZA VOICE CLEAN")
             .compile()
             .expect("Windows resource compiler");
     }

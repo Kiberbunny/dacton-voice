@@ -479,12 +479,12 @@ fn action(s: &[u8]) -> Option<Action> {
     }
 }
 fn notify(text: &str) {
-    eprintln!("SKVOZA VOICE — {text}");
+    eprintln!("SKVOZA VOICE CLEAN — {text}");
     let _ = std::thread::spawn({
         let text = text.to_string();
         move || {
             let _ = Command::new("notify-send")
-                .args(["-t", "3000", "SKVOZA VOICE", &text])
+                .args(["-t", "3000", "SKVOZA VOICE CLEAN", &text])
                 .status();
         }
     });
@@ -510,7 +510,7 @@ impl ksni::Tray for Tray {
         "skvoza-voice-clean".into()
     }
     fn title(&self) -> String {
-        "SKVOZA VOICE".into()
+        "SKVOZA VOICE CLEAN".into()
     }
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         [16, 22, 32, 48, 64]
@@ -635,7 +635,7 @@ fn main_loop() -> Any<()> {
     }
     .assume_sni_available(true)
     .spawn()
-    .map_err(|e| eprintln!("SKVOZA VOICE · трей недоступен ({e})"))
+    .map_err(|e| eprintln!("SKVOZA VOICE CLEAN · трей недоступен ({e})"))
     .ok();
     let mut prev = Mode::Hidden;
     let mut native = None;
@@ -668,7 +668,7 @@ fn main_loop() -> Any<()> {
             && app.prefs.open
             && let Err(e) = wayland::process(&mut native, &mut app, &mut os)
         {
-            eprintln!("SKVOZA VOICE · Wayland — {e}");
+            eprintln!("SKVOZA VOICE CLEAN · Wayland — {e}");
             app.prefs.close();
             notify("Не удалось открыть настройки. Язык можно поменять в меню значка.");
         }

@@ -77,7 +77,7 @@ impl Fixture {
                 let helper = CreateWindowExW(
                     WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
                     w!("EDIT"),
-                    w!("SKVOZA VOICE test"),
+                    w!("SKVOZA VOICE CLEAN test"),
                     WS_POPUP | WS_BORDER | WS_VISIBLE,
                     75,
                     120,

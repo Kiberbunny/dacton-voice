@@ -3,7 +3,7 @@ name = "skvoza-voice-clean"
 version = "0.5.3"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "SKVOZA VOICE — локальная диктовка с TinyASR"
+description = "SKVOZA VOICE CLEAN — локальная диктовка с TinyASR"
 
 [dependencies]
 tinyasr = { path = "vendor/tinyasr" }
@@ -51,7 +51,7 @@ global-hotkey = "0.11"
 
 [package.metadata.deb]
 maintainer = "Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>"
-copyright = "2026 SKVOZA VOICE contributors"
+copyright = "2026 SKVOZA VOICE CLEAN contributors"
 license-file = ["LICENSE", "0"]
 extended-description = "Локальная диктовка с моделью TinyASR. Распознаёт русскую, английскую и украинскую речь без интернета."
 section = "utils"

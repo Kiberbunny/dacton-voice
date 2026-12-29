@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=SKVOZA VOICE
+Name=SKVOZA VOICE CLEAN
 Comment=Локальная диктовка с TinyASR
 Exec=skvoza-voice-clean
 Icon=skvoza-voice-clean

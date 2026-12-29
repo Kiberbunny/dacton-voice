@@ -30,7 +30,7 @@ pub fn alert(e: &str) {
         MessageBoxW(
             null_mut(),
             wide(e).as_ptr(),
-            w!("SKVOZA VOICE"),
+            w!("SKVOZA VOICE CLEAN"),
             MB_ICONERROR,
         );
     }
@@ -228,8 +228,8 @@ impl Win {
         let tip = wide(
             &self
                 .reg
-                .map(|(_, k)| format!("SKVOZA VOICE · {}", k.label()))
-                .unwrap_or("SKVOZA VOICE".into()),
+                .map(|(_, k)| format!("SKVOZA VOICE CLEAN · {}", k.label()))
+                .unwrap_or("SKVOZA VOICE CLEAN".into()),
         );
         data.szTip[..tip.len()].copy_from_slice(&tip);
         unsafe {
@@ -469,7 +469,7 @@ pub fn run() -> Result<(), String> {
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
             WINDOW,
-            w!("SKVOZA VOICE"),
+            w!("SKVOZA VOICE CLEAN"),
             WS_POPUP,
             0,
             0,
