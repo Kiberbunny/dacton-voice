@@ -1,14 +1,36 @@
-name: Build ARM64
+name: Build
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  windows-x64:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Stage artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/x86_64-pc-windows-msvc/release/skvoza-voice.exe dist/SKVOZA-VOICE-Windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-windows-x64
+          path: dist/SKVOZA-VOICE-Windows-x64.exe
+          if-no-files-found: error
+
   windows-arm64:
     name: Windows ARM64
     runs-on: windows-latest
@@ -19,10 +41,42 @@ jobs:
           targets: aarch64-pc-windows-msvc
       - name: Build
         run: cargo build --release --locked --target aarch64-pc-windows-msvc
+      - name: Stage artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/aarch64-pc-windows-msvc/release/skvoza-voice.exe dist/SKVOZA-VOICE-Windows-ARM64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-windows-arm64
-          path: target/aarch64-pc-windows-msvc/release/skvoza-voice.exe
+          name: voice-windows-arm64
+          path: dist/SKVOZA-VOICE-Windows-ARM64.exe
+          if-no-files-found: error
+
+  linux-x64:
+    name: Linux x64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Build .deb
+        run: cargo deb --no-build --locked
+      - name: Stage artifacts
+        run: |
+          mkdir -p dist
+          cp target/release/skvoza-voice dist/SKVOZA-VOICE-Linux-x64
+          cp target/debian/*.deb dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-linux-x64
+          path: dist/*
           if-no-files-found: error
 
   linux-arm64:
@@ -35,10 +89,64 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --locked
       - name: Build
         run: cargo build --release --locked
+      - name: Build .deb
+        run: cargo deb --no-build --locked
+      - name: Stage artifacts
+        run: |
+          mkdir -p dist
+          cp target/release/skvoza-voice dist/SKVOZA-VOICE-Linux-ARM64
+          cp target/debian/*.deb dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-linux-arm64
-          path: target/release/skvoza-voice
+          name: voice-linux-arm64
+          path: dist/*
           if-no-files-found: error
+
+  macos-universal:
+    name: macOS Universal
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build universal app
+        run: sh packaging/macos.sh
+      - name: Package app
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "target/SKVOZA VOICE.app" "dist/SKVOZA-VOICE-macOS-universal.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-macos-universal
+          path: dist/SKVOZA-VOICE-macOS-universal.zip
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs:
+      - windows-x64
+      - windows-arm64
+      - linux-x64
+      - linux-arm64
+      - macos-universal
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: voice-*
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

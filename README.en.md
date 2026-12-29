@@ -4,25 +4,19 @@
 
 Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE types into the active text field on Windows, Linux and macOS. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
 
-## 💛 Support the author
-
-You can support the project directly with **USDT on Ethereum (ERC-20)**.
-
-```text
-0xa27E0ABB5d839eBdf72B714682c489DE5447965b
-```
-
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
-## Download SKVOZA VOICE 0.5.3
+## Download
 
-| Platform | Download |
+Ready builds are published in the [releases section](https://github.com/Kiberbunny/skvoza-voice-clean/releases). GitHub Actions builds the project for these platforms:
+
+| Platform | Format |
 | --- | --- |
-| Windows 10 / 11 · x64 | [EXE](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-Windows-x86_64.exe) · [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-Windows-x86_64.zip) |
-| Linux · x86-64 | [TAR.GZ](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-Linux-x86_64.tar.gz) |
-| macOS 14.2+ · Apple Silicon / Intel · experimental | [ZIP](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-macOS-universal.zip) |
-
-[Release notes](https://github.com/coremraz/SKVOZA-VOICE/releases/tag/v0.5.3) · [Source code](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SKVOZA-VOICE-source.zip) · [SHA-256](https://github.com/coremraz/SKVOZA-VOICE/releases/download/v0.5.3/SHA256SUMS.txt)
+| Windows 10 / 11 · x64 | EXE |
+| Windows 10 / 11 · ARM64 | EXE |
+| Linux · x64 | binary and `.deb` |
+| Linux · ARM64 | binary and `.deb` |
+| macOS 14.2+ · Apple Silicon / Intel | universal `.zip` |
 
 On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. The Mac build has an ad hoc signature and has yet to be tested on a physical Mac.
 
@@ -51,21 +45,34 @@ Click the tray icon or the menu bar icon to reopen settings. Changes apply immed
 | Запускать при входе в систему | Start at login for your user account. Off by default. Turn it off before moving the app and back on from the new location. |
 | Цвет акцента | Select a preset or type a six-digit hex color for the controls and recording indicator. |
 
-## Windows 10 and 11 · x64
+## Windows 10 and 11 · x64 and ARM64
 
-Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE.exe**. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
 In compatible UI Automation fields, including Chromium editors, SKVOZA VOICE verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
 To update, quit from the tray, replace the EXE and launch it again. Keep the same filename and location if you use launch at login.
 
-## Linux · x86-64
+## Linux · x64 and ARM64
 
-Extract the archive, enter the `SKVOZA-VOICE` directory and run `./skvoza-voice`. For settings without a tray icon, run `./skvoza-voice --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+Install the `.deb` package on Ubuntu or Debian:
+
+```sh
+sudo apt install ./skvoza-voice_*.deb
+```
+
+For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
+
+```sh
+cd packaging/arch
+makepkg -si
+```
+
+After installation, the app appears in the application menu as **SKVOZA VOICE** and can be launched with `skvoza-voice`. You can also extract an archive and run `./skvoza-voice`. For settings without a tray icon, run `skvoza-voice --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
-**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to the full executable path followed by `--toggle`. Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
+**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
 
 ## macOS 14.2+ · Apple Silicon and Intel
 
@@ -89,7 +96,14 @@ cargo test --release --locked
 cargo run --release --example check -- sample.wav en
 ```
 
-The example accepts a 16-bit PCM WAV file. For a static Linux executable, install the `x86_64-unknown-linux-musl` target and add `--target x86_64-unknown-linux-musl` to the build command.
+To build a `.deb` package, install `cargo-deb`, build the binary and package it:
+
+```sh
+cargo build --release --locked
+cargo deb --no-build --locked
+```
+
+For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, install the `aarch64-unknown-linux-gnu` target and a matching linker.
 
 For the universal Mac app, install Xcode Command Line Tools and run the following from the project directory.
 
@@ -98,7 +112,7 @@ rustup target add aarch64-apple-darwin x86_64-apple-darwin
 sh packaging/macos.sh
 ```
 
-The result is `target/SKVOZA VOICE.app`. See the [test report in Russian](docs/TESTS.md) for tested environments and limitations.
+The result is `target/SKVOZA VOICE.app`. The app is ad hoc signed locally with `codesign`. See the [test report in Russian](docs/TESTS.md) for tested environments and limitations.
 
 ## License
 

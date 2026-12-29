@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SKVOZA VOICE
+Comment=Локальная диктовка с TinyASR
+Exec=skvoza-voice
+Icon=skvoza-voice
+Terminal=false
+Categories=Utility;AudioVideo;
+StartupNotify=false
