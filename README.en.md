@@ -32,7 +32,7 @@ Drag the dots or level meter to move the indicator. The app remembers the positi
 
 Click the tray icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
 
-![SKVOZA VOICE settings on Windows](docs/panel.png)
+![SKVOZA VOICE settings](docs/panel.png)
 
 | Control | What it does |
 | --- | --- |
