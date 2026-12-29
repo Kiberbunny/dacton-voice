@@ -6,11 +6,7 @@ Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOI
 
 ## 💛 Support the author
 
-A **SKVOZA VPN** subscription helps fund development of SKVOZA VOICE. It includes unlimited VPN traffic, servers for accessing Google Gemini, and a separate data allowance for connections on networks restricted by allowlists.
-
-[**Get a subscription**](https://skvoza.online/buy) · [**Try it free on Telegram**](https://t.me/SkvozaBot) · [Author on Telegram · @cors_ai](https://t.me/cors_ai)
-
-You can also support the project directly with **USDT on Ethereum (ERC-20)**.
+You can support the project directly with **USDT on Ethereum (ERC-20)**.
 
 ```text
 0xa27E0ABB5d839eBdf72B714682c489DE5447965b
