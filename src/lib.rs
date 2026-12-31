@@ -281,6 +281,63 @@ fn one_line(text: &str) -> String {
         .collect()
 }
 
+fn chat_punctuation(c: char) -> bool {
+    matches!(c, ',' | '.' | '!' | '?' | ';' | ':' | '…')
+}
+
+/// Makes dictated text friendlier for chat inputs: replaces typographic
+/// dashes with commas and drops a single final period, keeping `?`, `!` and `...`.
+pub fn chat_style(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if matches!(chars[i], '—' | '–') {
+            while out.ends_with(' ') {
+                out.pop();
+            }
+            let mut j = i + 1;
+            while j < chars.len() && chars[j].is_whitespace() {
+                j += 1;
+            }
+            let prev = out.chars().last();
+            let next = chars.get(j).copied();
+            match (prev, next) {
+                (Some(p), Some(n)) if chat_punctuation(p) => {
+                    if !chat_punctuation(n) {
+                        out.push(' ');
+                    }
+                }
+                (Some(_), Some(n)) if chat_punctuation(n) => {}
+                (Some(_), Some(_)) => out.push_str(", "),
+                _ => {}
+            }
+            i = j;
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    let mut clean = String::with_capacity(out.len());
+    for c in out.chars() {
+        if c.is_whitespace() {
+            if !clean.is_empty() && !clean.ends_with(' ') {
+                clean.push(' ');
+            }
+        } else {
+            clean.push(c);
+        }
+    }
+    let mut clean = clean.trim().to_string();
+    if clean.ends_with('.') && !clean.ends_with("..") {
+        clean.pop();
+        while clean.ends_with(' ') {
+            clean.pop();
+        }
+    }
+    clean
+}
+
 /// Batch dictation session: accumulate the whole phrase, trim silence with
 /// Silero VAD, recognize with GigaAM v4 and return the final text.
 pub struct Speech {
@@ -436,6 +493,18 @@ mod tests {
             one_line("Э-э, привет! Эм, ну вот, um hello hmm."),
             "привет! ну вот, hello"
         );
+    }
+
+    #[test]
+    fn chat_style_dashes_and_final_period() {
+        assert_eq!(chat_style("Привет — мир."), "Привет, мир");
+        assert_eq!(chat_style("Привет–мир!"), "Привет, мир!");
+        assert_eq!(chat_style("Привет, — как дела?"), "Привет, как дела?");
+        assert_eq!(chat_style("Привет — мир..."), "Привет, мир...");
+        assert_eq!(chat_style("Привет."), "Привет");
+        assert_eq!(chat_style("Привет.."), "Привет..");
+        assert_eq!(chat_style("— Привет —"), "Привет");
+        assert_eq!(chat_style("Раз — два – три."), "Раз, два, три");
     }
 
     fn wav_samples(bytes: &[u8]) -> Vec<f32> {

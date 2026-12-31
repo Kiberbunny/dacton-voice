@@ -44,6 +44,7 @@ enum Action {
     CustomColor,
     Noop,
     Live(bool),
+    ChatMode(bool),
     CopyPrompt(bool),
     Copy,
     Quit,
@@ -149,6 +150,9 @@ fn option<'a>(data: &'a str, name: &str) -> Option<&'a str> {
 fn read_copy_prompt(data: &str) -> bool {
     option(data, "copy_prompt ") == Some("1")
 }
+fn read_chat_mode(data: &str) -> bool {
+    option(data, "chat_mode ") != Some("0")
+}
 fn custom_key(data: &str) -> Option<Chord> {
     let mut fields = option(data, "chord ")?.split_ascii_whitespace();
     let chord = Chord {
@@ -211,6 +215,7 @@ struct App {
     fetching: Option<std::sync::mpsc::Receiver<Vec<audio::Source>>>,
     bound: bool,
     live: bool,
+    chat_mode: bool,
     copy_prompt: bool,
     wayland: bool,
     portal_label: Option<String>,
@@ -265,6 +270,7 @@ impl App {
             login: startup::current(),
             bound,
             live,
+            chat_mode: read_chat_mode(&data),
             copy_prompt: read_copy_prompt(&data),
             wayland,
             portal_label: None,
@@ -347,6 +353,11 @@ impl App {
             "copy_prompt 1\n"
         } else {
             "copy_prompt 0\n"
+        });
+        data.push_str(if self.chat_mode {
+            "chat_mode 1\n"
+        } else {
+            "chat_mode 0\n"
         });
         if !self.source.id.is_empty() {
             data.push_str(&format!(
@@ -587,6 +598,10 @@ impl App {
                 self.live = on;
                 self.save();
             }
+            ChatMode(on) if !self.mode.active() => {
+                self.chat_mode = on;
+                self.save();
+            }
             CopyPrompt(on) if !self.mode.active() => {
                 self.copy_prompt = on;
                 if !on && self.mode == Mode::Manual {
@@ -731,15 +746,23 @@ impl App {
                 Event::Complete(result) => {
                     self.recording = None;
                     match result {
-                        Ok(t) if !t.is_empty() => {
-                            self.mode(Mode::Busy);
-                            self.last_time = Instant::now();
-                            self.started_wait = self.last_time;
-                            self.last_text = t;
-                            self.pending = true;
+                        Ok(t) => {
+                            let t = if self.chat_mode {
+                                dacton_voice_gigaam::chat_style(&t)
+                            } else {
+                                t
+                            };
+                            if t.is_empty() {
+                                self.interrupted(os, "Речь не распознана");
+                            } else {
+                                self.mode(Mode::Busy);
+                                self.last_time = Instant::now();
+                                self.started_wait = self.last_time;
+                                self.last_text = t;
+                                self.pending = true;
+                            }
                         }
                         Err(reason) => self.interrupted(os, &reason),
-                        Ok(_) => self.interrupted(os, "Речь не распознана"),
                     }
                 }
             }
@@ -1159,6 +1182,7 @@ mod tests {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
         assert!(!a.live && a.key == preset(0) && a.mode == Mode::Hidden);
+        assert!(a.chat_mode);
         assert!(matches!(
             a.menu().first(),
             Some(Menu::Item(_, Action::Settings, _))
@@ -1201,6 +1225,12 @@ mod tests {
         assert!(!a.copy_prompt && !read_copy_prompt(&a.config()));
         assert!(!read_copy_prompt("0 1 1\nchord 3 81\naccent 20CCAA\n"));
         assert!(!read_copy_prompt("0 1 1\ncopy_prompt ?\n"));
+        assert!(a.chat_mode && read_chat_mode(&a.config()));
+        assert!(read_chat_mode("0 1 1\n"));
+        a.act(Action::ChatMode(false), &mut os);
+        assert!(!read_chat_mode(&a.config()));
+        a.act(Action::ChatMode(true), &mut os);
+        assert!(read_chat_mode(&a.config()));
         a.act(Action::CopyPrompt(true), &mut os);
         a.act(Action::Key(Chord { mods: 3, key: 81 }), &mut os);
         a.act(Action::Accent(0x20ccaa), &mut os);
