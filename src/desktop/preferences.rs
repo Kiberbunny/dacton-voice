@@ -11,8 +11,7 @@ use tiny_skia::{LineCap, PathBuilder, Pixmap, Stroke, Transform};
 
 pub const WIDTH: u32 = 476;
 const PROMPT_HEIGHT: u32 = 56;
-const SOUND_HEIGHT: u32 = 56;
-pub(super) const BASE: u32 = 594 + PROMPT_HEIGHT + SOUND_HEIGHT;
+pub(super) const BASE: u32 = 600;
 const INK: u32 = 0xf3f4f5;
 pub(super) const PAPER: u32 = 0x17191c;
 pub(super) const MINT: u32 = 0x89e6c1;
@@ -25,8 +24,14 @@ type Area = [f32; 4];
 const PALETTE: [u32; 7] = [
     MINT, 0x71d6ff, 0x91aaff, 0xc3a3ff, 0xff94be, 0xffaa79, 0xffda73,
 ];
-const INPUT: Area = [28., 114., 420., 42.];
-const HOTKEY: Area = [194., 260., 254., 42.];
+const INPUT: Area = [28., 206., 420., 38.];
+const HOTKEY: Area = [194., 252., 254., 38.];
+const TABS: [Area; 2] = [[28., 80., 204., 38.], [244., 80., 204., 38.]];
+const LIVE_ROW: Area = [26., 300., 424., 44.];
+const COPY_ROW: Area = [26., 344., 424., 44.];
+const SOUND_ROW: Area = [26., 136., 424., 56.];
+const CARD_TOP: f32 = 208.;
+const CARD_HEIGHT: f32 = 210.;
 const VISIBLE: usize = 5;
 // Without a floating strip (e.g. native Wayland) there is no prompt to configure.
 fn base_height(a: &App) -> u32 {
@@ -105,6 +110,11 @@ impl Panel {
     pub fn stop_capture(&mut self) {
         self.edit = Edit::Idle;
     }
+    pub fn tab_changed(&mut self) {
+        self.edit = Edit::Idle;
+        self.pressed = None;
+        self.over = None;
+    }
     pub fn sources_changed(&mut self, list: &[Source], id: &str) {
         if let Edit::Mics(current) = &mut self.edit {
             *current = list.iter().position(|v| v.id == id).unwrap_or_default();
@@ -159,6 +169,14 @@ fn extra(a: &App) -> u32 {
         0
     }
 }
+#[cfg(target_os = "linux")]
+fn logs_location() -> &'static str {
+    "stderr · journalctl --user"
+}
+#[cfg(not(target_os = "linux"))]
+fn logs_location() -> &'static str {
+    "stderr (консоль)"
+}
 pub fn height(a: &App) -> u32 {
     base_height(a)
         + extra(a)
@@ -169,20 +187,20 @@ pub fn height(a: &App) -> u32 {
         }
 }
 fn language(i: usize) -> Area {
-    [32. + 138. * i as f32, 203., 136., 38.]
+    [32. + 138. * i as f32, 143., 136., 36.]
 }
 fn controls(a: &App) -> Vec<(Action, Area)> {
     use Action::*;
-    let mut list = vec![(Microphones, INPUT)];
+    let mut list = vec![(Tab(0), TABS[0]), (Tab(1), TABS[1])];
     if let Edit::Mics(selected) = a.prefs.edit {
         let first = selected / VISIBLE * VISIBLE;
         for i in first..(first + VISIBLE).min(a.sources.len()) {
             list.push((
                 SelectMic(i),
-                [32., 166. + (i - first) as f32 * 42., 412., 42.],
+                [32., 254. + (i - first) as f32 * 42., 412., 42.],
             ));
         }
-        let y = 166. + (a.sources.len() - first).min(VISIBLE) as f32 * 42.;
+        let y = 254. + (a.sources.len() - first).min(VISIBLE) as f32 * 42.;
         if first > 0 {
             list.push((PrevPage, [350., y, 44., 34.]));
         }
@@ -192,23 +210,28 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
         list.push((Dismiss, [428., 8., 40., 38.]));
         return list;
     }
-    for i in 0..3 {
-        list.push((Language(i), language(i)));
-    }
-    list.push((Capture, HOTKEY));
-    if !a.wayland {
-        list.push((Live(!a.live), [26., 323., 424., 57.]));
-    }
-    list.push((SoundCue(!a.sound_cue), [26., 381., 424., 56.]));
-    if a.has_strip {
-        list.push((CopyPrompt(!a.copy_prompt), [26., 437., 424., 56.]));
+    if a.tab == 0 {
+        for i in 0..3 {
+            list.push((Language(i), language(i)));
+        }
+        list.push((Microphones, INPUT));
+        list.push((Capture, HOTKEY));
+        if !a.wayland {
+            list.push((Live(!a.live), LIVE_ROW));
+        }
+        if a.has_strip {
+            list.push((CopyPrompt(!a.copy_prompt), COPY_ROW));
+        }
+        let y = palette_y(a);
+        list.push((Login(!a.login), [26., y - 117., 424., 46.]));
+        for (i, &color) in PALETTE.iter().enumerate() {
+            list.push((Accent(color), chip(i, y)));
+        }
+        list.push((CustomColor, hex_field(y)));
+    } else {
+        list.push((SoundCue(!a.sound_cue), SOUND_ROW));
     }
     let y = palette_y(a);
-    list.push((Login(!a.login), [26., y - 117., 424., 46.]));
-    for (i, &color) in PALETTE.iter().enumerate() {
-        list.push((Accent(color), chip(i, y)));
-    }
-    list.push((CustomColor, hex_field(y)));
     if !a.last_text.is_empty() && a.status.is_empty() && (a.bound || a.wayland) {
         list.push((Copy, copy_link(y)));
     }
@@ -659,7 +682,7 @@ impl Art {
     }
     fn mic_selector(&mut self, a: &App) {
         let open = matches!(a.prefs.edit, Edit::Mics(_));
-        self.text("Микрофон", 28., 97., 15., 1, INK);
+        self.text("Микрофон", 28., 197., 15., 1, INK);
         self.field(a, Action::Microphones, INPUT, open);
         let device = a.sources.iter().find(|d| d.id == a.source.id);
         let missing = device.is_none() && !a.source.id.is_empty() && a.fetching.is_none();
@@ -675,20 +698,20 @@ impl Art {
         let tint = if missing { WARNING } else { a.tint() };
         for (i, h) in [2., 5., 8., 4., 2.].into_iter().enumerate() {
             let x = 43. + i as f32 * 3.5;
-            self.cv.line(&[(x, 135. - h), (x, 135. + h)], 1.9, tint);
+            self.cv.line(&[(x, 225. - h), (x, 225. + h)], 1.9, tint);
         }
         let text = self.fit(&name, 14., 0, 339.);
         self.text(
             &text,
             70.,
-            135.,
+            225.,
             14.,
             0,
             if missing { WARNING } else { INK },
         );
         let d = if open { -2. } else { 2. };
         self.cv.line(
-            &[(419., 135. - d), (424., 135. + d), (429., 135. - d)],
+            &[(419., 225. - d), (424., 225. + d), (429., 225. - d)],
             1.6,
             SECONDARY,
         );
@@ -703,7 +726,7 @@ impl Art {
         let h = 8. + 42. * rows as f32 + if n > VISIBLE { 34. } else { 0. };
         // Outside the picker a click only dismisses it. Subdue the controls it covers.
         let width = self.cv.pix.width() as usize;
-        let edge = (159. * self.cv.s) as usize;
+        let edge = (247. * self.cv.s) as usize;
         for row in self
             .cv
             .pix
@@ -717,19 +740,12 @@ impl Art {
                 }
             }
         }
-        let bottom = 162. + h;
-        let clear_to = match bottom as u32 {
-            201..=244 => 250.,
-            245..=259 => 259.,
-            272..=306 => 309.,
-            325..=378 => 380.,
-            387..=425 => 427.,
-            _ => bottom,
-        };
+        let bottom = 250. + h;
+        let clear_to = (bottom + 4.).min(height(a) as f32 - 60.);
         self.cv
-            .rect([26., 161., 424., (clear_to - 161.).max(1.)], 0., PAPER);
-        self.cv.rect([28., 162., 420., h], 9., 0x50565c);
-        self.cv.rect([29., 163., 418., h - 2.], 8., 0x222529);
+            .rect([26., 249., 424., (clear_to - 249.).max(1.)], 0., PAPER);
+        self.cv.rect([28., 250., 420., h], 9., 0x50565c);
+        self.cv.rect([29., 251., 418., h - 2.], 8., 0x222529);
         if n == 0 {
             self.text(
                 if a.fetching.is_some() {
@@ -738,7 +754,7 @@ impl Art {
                     "Не удалось получить список"
                 },
                 44.,
-                187.,
+                275.,
                 14.,
                 0,
                 SECONDARY,
@@ -747,7 +763,7 @@ impl Art {
         }
         for (row, d) in a.sources.iter().skip(first).take(VISIBLE).enumerate() {
             let i = first + row;
-            let y = 187. + row as f32 * 42.;
+            let y = 275. + row as f32 * 42.;
             let selected = d.id == a.source.id;
             let hovered = a.prefs.over == Some(Action::SelectMic(i));
             if hovered || (i == current && !matches!(a.prefs.over, Some(Action::SelectMic(_)))) {
@@ -769,7 +785,7 @@ impl Art {
             self.text(&t, 68., y, 14., 0, if selected { a.tint() } else { INK });
         }
         if n > VISIBLE {
-            let y = 166. + rows as f32 * 42. + 17.;
+            let y = 254. + rows as f32 * 42. + 17.;
             self.text(
                 &format!("{}–{} из {}", first + 1, (first + VISIBLE).min(n), n),
                 45.,
@@ -795,15 +811,39 @@ impl Art {
             }
         }
     }
-    fn body(&mut self, a: &App) {
+    fn tabs(&mut self, a: &App) {
         let tint = a.tint();
-        self.mic_selector(a);
-        self.text("Язык речи", 28., 182., 15., 1, INK);
-        self.cv.rect([28., 199., 420., 46.], 9., 0x101215);
+        for (i, label) in ["Основные", "Поведение"].into_iter().enumerate() {
+            let r = TABS[i];
+            let active = a.tab == i;
+            let over = a.prefs.over == Some(Action::Tab(i));
+            let focused = a.prefs.focus == Some(Action::Tab(i));
+            self.glow(r, 9., focused, FOCUS);
+            if active {
+                self.cv.rect(r, 9., tint);
+                self.cv.rect(
+                    [r[0] + 1., r[1] + 1., r[2] - 2., r[3] - 2.],
+                    8.,
+                    mix(PAPER, tint, if over { 0.22 } else { 0.13 }),
+                );
+                self.center(label, r, 14., 1, tint);
+            } else {
+                if over || focused {
+                    self.cv.rect(r, 9., 0x24272b);
+                }
+                self.center(label, r, 14., 1, if over { INK } else { SECONDARY });
+            }
+        }
+    }
+    fn general_tab(&mut self, a: &App) {
+        let tint = a.tint();
+        self.text("Язык речи", 28., 132., 15., 1, INK);
+        self.cv.rect([28., 141., 420., 40.], 9., 0x101215);
         for (i, name) in LANGS.iter().enumerate() {
             self.choice(a, Action::Language(i), language(i), name, i == a.lang);
         }
-        self.text("Горячие клавиши", 28., 271., 15., 1, INK);
+        self.mic_selector(a);
+        self.text("Горячие клавиши", 28., 262., 15., 1, INK);
         let capturing = a.prefs.capturing();
         self.text(
             if capturing {
@@ -812,7 +852,7 @@ impl Art {
                 "Старт и остановка"
             },
             28.,
-            293.,
+            282.,
             13.,
             0,
             SECONDARY,
@@ -831,7 +871,7 @@ impl Art {
             self.text(
                 &value,
                 207.,
-                281.,
+                271.,
                 size,
                 3,
                 if a.bound || a.portal_label.is_some() {
@@ -842,31 +882,31 @@ impl Art {
             );
             self.cv.line(
                 &[
-                    (420., 284.),
-                    (429., 275.),
-                    (432., 278.),
-                    (423., 287.),
-                    (419., 288.),
-                    (420., 284.),
+                    (420., 274.),
+                    (429., 265.),
+                    (432., 268.),
+                    (423., 277.),
+                    (419., 278.),
+                    (420., 274.),
                 ],
                 1.45,
                 SECONDARY,
             );
-            self.cv.line(&[(427., 277.), (430., 280.)], 1.35, SECONDARY);
+            self.cv.line(&[(427., 267.), (430., 270.)], 1.35, SECONDARY);
         }
-        self.cv.rect([28., 319., 420., 1.], 0., EDGE);
+        self.cv.rect([28., 299., 420., 1.], 0., EDGE);
         if a.wayland {
-            self.text("Вставка из буфера обмена", 28., 344., 15., 1, INK);
+            self.text("Вставка из буфера обмена", 28., 315., 15., 1, INK);
             self.text(
                 "После диктовки нажмите Ctrl + V.",
                 28.,
-                366.,
+                335.,
                 13.,
                 0,
                 SECONDARY,
             );
         } else {
-            self.text("Вводить по ходу речи", 28., 344., 15., 1, INK);
+            self.text("Вводить по ходу речи", 28., 315., 15., 1, INK);
             self.text(
                 if a.live {
                     "Слова появляются прямо в поле ввода."
@@ -874,25 +914,15 @@ impl Art {
                     "Вся фраза вводится после остановки."
                 },
                 28.,
-                366.,
+                335.,
                 13.,
                 0,
                 SECONDARY,
             );
-            self.switch(a, Action::Live(!a.live), a.live, 354.);
+            self.switch(a, Action::Live(!a.live), a.live, 324.);
         }
-        self.text("Звуковой сигнал записи", 28., 400., 15., 1, INK);
-        self.text(
-            "Тихий клик при начале и завершении",
-            28.,
-            422.,
-            13.,
-            0,
-            SECONDARY,
-        );
-        self.switch(a, Action::SoundCue(!a.sound_cue), a.sound_cue, 410.);
         if a.has_strip {
-            self.text("Предлагать копирование", 28., 456., 15., 1, INK);
+            self.text("Предлагать копирование", 28., 359., 15., 1, INK);
             self.text(
                 if a.wayland {
                     "Если не удалось скопировать диктовку."
@@ -900,12 +930,12 @@ impl Art {
                     "Если текст не удалось ввести в поле."
                 },
                 28.,
-                478.,
+                379.,
                 13.,
                 0,
                 SECONDARY,
             );
-            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 466.);
+            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 368.);
         }
         let y = palette_y(a);
         self.text("Запускать при входе в систему", 28., y - 95., 15., 1, INK);
@@ -950,6 +980,47 @@ impl Art {
         self.cv.rect([334., y - 8., 16., 16.], 4., 0x626568);
         self.cv.rect([335., y - 7., 14., 14.], 3., a.accent);
         self.text(&label, 361., y, 14., 3, INK);
+    }
+    fn behavior_tab(&mut self, a: &App) {
+        self.text("Звуковой сигнал записи", 28., 155., 15., 1, INK);
+        self.text(
+            "Тихий клик при начале и завершении",
+            28.,
+            177.,
+            13.,
+            0,
+            SECONDARY,
+        );
+        self.switch(a, Action::SoundCue(!a.sound_cue), a.sound_cue, 165.);
+        let y = CARD_TOP;
+        self.cv.rect([28., y, 420., CARD_HEIGHT], 9., 0x101215);
+        self.text("ДВИЖОК", 44., y + 24., 11., 1, SECONDARY);
+        self.text("TinyASR · RU / EN / UK", 44., y + 48., 16., 2, INK);
+        self.text(
+            "Офлайн-модель встроена в бинарник",
+            44.,
+            y + 70.,
+            12.,
+            0,
+            SECONDARY,
+        );
+        self.cv.rect([44., y + 86., 388., 1.], 0., EDGE);
+        self.text("Конфиг", 44., y + 105., 12., 0, SECONDARY);
+        let config = self.fit(&super::config_location(), 12., 3, 380.);
+        self.text(&config, 44., y + 124., 12., 3, INK);
+        self.text("Логи", 44., y + 147., 12., 0, SECONDARY);
+        let logs = self.fit(logs_location(), 12., 0, 380.);
+        self.text(&logs, 44., y + 166., 12., 0, INK);
+    }
+    fn body(&mut self, a: &App) {
+        let tint = a.tint();
+        self.tabs(a);
+        if a.tab == 0 {
+            self.general_tab(a);
+        } else {
+            self.behavior_tab(a);
+        }
+        let y = palette_y(a);
         if extra(a) > 0 {
             if !a.status.is_empty() || (!a.wayland && !a.bound) {
                 let t = if a.status.is_empty() {
@@ -1039,21 +1110,35 @@ mod tests {
     fn settings_interaction() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
-        assert!(!a.prefs.open);
+        assert!(!a.prefs.open && a.tab == 0);
         a.act(Action::Settings, &mut os);
-        assert!(a.prefs.open);
-        assert_eq!(input(&mut a, Input::Down, 214., 221.), None);
-        assert_eq!(
-            input(&mut a, Input::Up, 215., 221.),
-            Some(Action::Language(1))
-        );
+        assert!(a.prefs.open && a.tab == 0);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
-        assert_eq!(
-            input(&mut a, Input::Right, 0., 0.),
-            Some(Action::Language(1))
-        );
+        let act = input(&mut a, Input::Activate, 0., 0.).unwrap();
+        assert_eq!(act, Action::Tab(1));
+        a.act(act, &mut os);
+        assert_eq!(a.tab, 1);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
+        let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
+        assert_eq!(toggle, Action::SoundCue(false));
+        a.act(toggle, &mut os);
+        assert!(!a.sound_cue);
+        let click = |a: &mut App, x: f32, y: f32| {
+            input(a, Input::Down, x, y);
+            input(a, Input::Up, x, y)
+        };
+        let act = click(&mut a, 130., 99.).unwrap();
+        assert_eq!(act, Action::Tab(0));
+        a.act(act, &mut os);
+        assert_eq!(a.tab, 0);
+        let act = click(&mut a, 238., 161.).unwrap();
+        assert_eq!(act, Action::Language(1));
+        a.act(act, &mut os);
+        assert_eq!(a.lang, 1);
+        for _ in 0..5 {
+            assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
+        }
         assert_eq!(input(&mut a, Input::Activate, 0., 0.), None);
         assert!(a.prefs.capturing());
         let k = Chord { key: 81, mods: 3 };
@@ -1066,13 +1151,6 @@ mod tests {
             Some(Action::Live(false))
         );
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
-        for on in [false, true] {
-            let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
-            assert_eq!(toggle, Action::SoundCue(on));
-            a.act(toggle, &mut os);
-            assert_eq!(a.sound_cue, on);
-        }
-        assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         for on in [true, false] {
             let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
             assert_eq!(toggle, Action::CopyPrompt(on));
@@ -1082,6 +1160,34 @@ mod tests {
         assert_eq!(input(&mut a, Input::Escape, 0., 0.), Some(Action::Dismiss));
         a.act(Action::Dismiss, &mut os);
         assert!(!a.prefs.open && !a.quit);
+        a.act(Action::Tab(1), &mut os);
+        a.act(Action::Settings, &mut os);
+        assert_eq!(a.tab, 0);
+    }
+    #[test]
+    fn tabs_click_and_equal_height() {
+        let mut os = Mock::default();
+        let mut a = App::new(&mut os);
+        a.act(Action::Settings, &mut os);
+        let height0 = height(&a);
+        assert_eq!(height0, BASE);
+        let click = |a: &mut App, x: f32, y: f32| {
+            input(a, Input::Down, x, y);
+            input(a, Input::Up, x, y)
+        };
+        let act = click(&mut a, 346., 99.).unwrap();
+        assert_eq!(act, Action::Tab(1));
+        a.act(act, &mut os);
+        assert_eq!(a.tab, 1);
+        assert_eq!(height(&a), height0);
+        let toggle = click(&mut a, 100., 155.).unwrap();
+        assert_eq!(toggle, Action::SoundCue(false));
+        a.act(toggle, &mut os);
+        let act = click(&mut a, 130., 99.).unwrap();
+        assert_eq!(act, Action::Tab(0));
+        a.act(act, &mut os);
+        assert_eq!(a.tab, 0);
+        assert_eq!(height(&a), height0);
     }
     #[test]
     fn return_indicator_to_cursor() {
@@ -1090,8 +1196,8 @@ mod tests {
         a.act(Action::Settings, &mut os);
         a.pinned = Some((78, 120));
         assert_eq!(height(&a), BASE + 48);
-        input(&mut a, Input::Down, 401., 660.);
-        let reset = input(&mut a, Input::Up, 401., 660.).unwrap();
+        input(&mut a, Input::Down, 401., 558.);
+        let reset = input(&mut a, Input::Up, 401., 558.).unwrap();
         assert_eq!(reset, Action::ResetPosition);
         a.act(reset, &mut os);
         assert!(a.pinned.is_none());
@@ -1106,14 +1212,14 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 420., 466.).unwrap();
+        let act = click(&mut a, 420., 368.).unwrap();
         assert_eq!(act, Action::CopyPrompt(true));
         a.act(act, &mut os);
         assert!(a.copy_prompt && !a.login);
-        let act = click(&mut a, 164., 612.).unwrap();
+        let act = click(&mut a, 164., 506.).unwrap();
         a.act(act, &mut os);
         assert_eq!(a.accent, PALETTE[3]);
-        assert!(click(&mut a, 376., 614.).is_none());
+        assert!(click(&mut a, 376., 508.).is_none());
         for v in b"1100AA" {
             if let Some(action) = input(
                 &mut a,
@@ -1129,7 +1235,7 @@ mod tests {
         }
         assert_eq!(a.accent, 0x1100aa);
         assert!(luminance(a.tint()) >= 0.36);
-        let act = click(&mut a, 420., 517.).unwrap();
+        let act = click(&mut a, 420., 411.).unwrap();
         a.act(act, &mut os);
         assert!(a.login);
         a.sources = (0..9)
@@ -1138,16 +1244,14 @@ mod tests {
                 name: format!("Mic {i}"),
             })
             .collect();
-        let action = click(&mut a, 400., 135.).unwrap();
+        let action = click(&mut a, 400., 225.).unwrap();
         a.act(action, &mut os);
-        assert!(click(&mut a, 420., 394.).is_none());
-        let action = click(&mut a, 74., 229.).unwrap();
+        assert!(click(&mut a, 420., 482.).is_none());
+        let action = click(&mut a, 74., 317.).unwrap();
+        assert_eq!(action, Action::SelectMic(6));
         a.act(action, &mut os);
         assert_eq!(a.source.id, "6");
-        let open = click(&mut a, 400., 135.).unwrap();
-        a.act(open, &mut os);
-        assert!(click(&mut a, 374., 351.).is_none());
-        assert!(matches!(a.prefs.edit, Edit::Mics(0)));
+        assert!(matches!(a.prefs.edit, Edit::Idle));
     }
     #[test]
     fn settings_pixels() {
@@ -1164,6 +1268,13 @@ mod tests {
                 .save_png(path.join(format!("{name}.png")))
                 .unwrap();
         }
+        a.tab = 1;
+        for (name, scale) in [("behavior", 1.), ("behavior125", 1.25), ("behavior2", 2.)] {
+            render(&a, scale)
+                .save_png(path.join(format!("{name}.png")))
+                .unwrap();
+        }
+        a.tab = 0;
         a.sources = vec![
             Source {
                 id: String::new(),
