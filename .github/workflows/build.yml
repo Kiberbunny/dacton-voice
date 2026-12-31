@@ -24,11 +24,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/SKVOZA-VOICE-Windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-tinyasr-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-windows-x64
-          path: dist/SKVOZA-VOICE-Windows-x64.exe
+          name: voice-tinyasr-windows-x64
+          path: dist/skvoza-voice-tinyasr-windows-x64.exe
           if-no-files-found: error
 
   windows-arm64:
@@ -45,11 +45,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/SKVOZA-VOICE-Windows-ARM64.exe
+          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-tinyasr-windows-arm64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-windows-arm64
-          path: dist/SKVOZA-VOICE-Windows-ARM64.exe
+          name: voice-tinyasr-windows-arm64
+          path: dist/skvoza-voice-tinyasr-windows-arm64.exe
           if-no-files-found: error
 
   linux-x64:
@@ -78,15 +78,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-x64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-x64
-          cp target/debian/*.deb dist/
+          cp target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-x64
+          cp target/debian/*.deb dist/skvoza-voice-tinyasr-linux-x64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-linux-x64
+          name: voice-tinyasr-linux-x64
           path: dist/*
           if-no-files-found: error
 
@@ -116,15 +116,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-ARM64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-arm64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/SKVOZA-VOICE-Linux-ARM64
-          cp target/debian/*.deb dist/
+          cp target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-arm64
+          cp target/debian/*.deb dist/skvoza-voice-tinyasr-linux-arm64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-linux-arm64
+          name: voice-tinyasr-linux-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -135,25 +135,40 @@ jobs:
       - windows-arm64
       - linux-x64
       - linux-arm64
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Validate release tag
+        id: tag
+        run: |
+          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping release for non-standard tag: ${GITHUB_REF_NAME}"
+          fi
       - name: Download artifacts
+        if: steps.tag.outputs.valid == 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: voice-*
           path: dist
           merge-multiple: true
       - name: Generate release notes
+        if: steps.tag.outputs.valid == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/${{ github.repository }}/releases/generate-notes" \
             -f tag_name="${GITHUB_REF_NAME}" --jq .body > release-notes.md
       - name: Publish release
+        if: steps.tag.outputs.valid == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          name: SKVOZA VOICE Clean ${{ github.ref_name }} (TinyASR)
+          prerelease: false
+          make_latest: true
           body_path: release-notes.md
           files: dist/*

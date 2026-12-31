@@ -4,6 +4,8 @@
 
 Диктуйте прямо в поле ввода на Windows и Linux. Нажмите **Ctrl + Shift + Пробел**, произнесите фразу и нажмите сочетание ещё раз. [TinyASR](https://github.com/dkaraush/tinyasr) распознаёт русскую, английскую и украинскую речь на вашем компьютере. Модель встроена, интернет для диктовки не нужен.
 
+> Основная ветка `main` использует TinyASR и поддерживает русский, английский и украинский языки. В ветке `feat/gigaam-v3` используется модель Сбера **GigaAM v3** только для русского языка.
+
 ![Индикатор диктовки с микрофоном, шкалой громкости и таймером](docs/dictation.gif)
 
 ## Скачать
@@ -17,7 +19,7 @@
 | Linux · x64 | бинарник, `.deb` и AppImage |
 | Linux · ARM64 | бинарник, `.deb` и AppImage |
 
-В Windows достаточно одного EXE. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. AppImage можно запустить после `chmod +x SKVOZA-VOICE-Linux-*.AppImage`.
+В Windows достаточно одного EXE. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. AppImage можно запустить после `chmod +x skvoza-voice-tinyasr-linux-*.AppImage`.
 
 ## Первая диктовка
 
@@ -72,7 +74,7 @@
 Установите `.deb` в Ubuntu или Debian:
 
 ```sh
-sudo apt install ./skvoza-voice-clean_*.deb
+sudo apt install ./skvoza-voice-tinyasr-linux-*.deb
 ```
 
 Для Arch Linux подготовлен `packaging/arch/PKGBUILD` (x86_64 и aarch64):

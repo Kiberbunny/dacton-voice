@@ -4,6 +4,8 @@
 
 Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE CLEAN types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
 
+> The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is Russian-only.
+
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
 ## Download
@@ -17,7 +19,7 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x SKVOZA-VOICE-Linux-*.AppImage`.
+On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-tinyasr-linux-*.AppImage`.
 
 ## First dictation
 
@@ -57,7 +59,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 Install the `.deb` package on Ubuntu or Debian:
 
 ```sh
-sudo apt install ./skvoza-voice-clean_*.deb
+sudo apt install ./skvoza-voice-tinyasr-linux-*.deb
 ```
 
 For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
