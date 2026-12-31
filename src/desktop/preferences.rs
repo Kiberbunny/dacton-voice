@@ -763,7 +763,7 @@ impl Art {
         let tint = a.tint();
         self.mic_selector(a);
         self.cv.rect([28., 182., 420., 56.], 9., 0x101215);
-        self.text("Язык: Русский (GigaAM v3)", 44., 215., 14., 1, INK);
+        self.text("Язык: Только русский (GigaAM v3)", 44., 215., 14., 1, INK);
         self.text("Горячие клавиши", 28., 271., 15., 1, INK);
         let capturing = a.prefs.capturing();
         self.text(

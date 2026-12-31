@@ -2,7 +2,9 @@
 
 **English** · [Русский](README.md)
 
-Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE Clean (GigaAM v3) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's **GigaAM v3 (`int8` ONNX, e2e CTC)** model with punctuation, embedded directly into the executable and supporting Russian only. The embedded Silero VAD detector trims silence before and after the phrase. On first launch the model is unpacked into the app data folder; no internet connection is needed.
+Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE Clean (GigaAM v3) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's **GigaAM v3 (`int8` ONNX, e2e CTC)** model with punctuation, embedded directly into the executable and supporting Russian only. The embedded Silero VAD detector trims silence before and after the phrase.
+
+> The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is **Russian-only**. The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. On first launch the model is unpacked into the app data folder; no internet connection is needed.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
@@ -17,7 +19,7 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows, download `DirectML.dll` from the release and keep it next to the EXE (required by ONNX Runtime). On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x SKVOZA-VOICE-Linux-*.AppImage`.
+On Windows, download `DirectML.dll` from the release and keep it next to the EXE (required by ONNX Runtime). On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-gigaam-v3-linux-*.AppImage`.
 
 ## First dictation
 
@@ -37,7 +39,7 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 | Control | What it does |
 | --- | --- |
 | Микрофон | Follow the system input or pick a specific device. If a selected device is disconnected, reconnect it or switch back to the system input. |
-| Язык | Fixed to **Русский (GigaAM v3)**. There is no language selector; the model recognizes Russian only. |
+| Язык | Fixed to **Только русский (GigaAM v3)**. There is no language selector; the model recognizes Russian only. |
 | Горячие клавиши | Click the shortcut and press a new combination. Esc cancels and Backspace restores the default. If registration fails, the old shortcut stays active. On Wayland, use the desktop shortcut dialog. |
 | Вводить по ходу речи | Off by default: batch mode recognizes and inserts the whole phrase after recording stops. |
 | Предлагать копирование | Show a copy prompt when automatic typing fails. Off by default, including after an update. Available on systems with a floating indicator. Click **Скопировать диктовку** to copy or × to dismiss. The prompt closes after copying or after 15 seconds. |
