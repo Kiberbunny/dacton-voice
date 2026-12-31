@@ -682,7 +682,7 @@ impl Art {
     }
     fn mic_selector(&mut self, a: &App) {
         let open = matches!(a.prefs.edit, Edit::Mics(_));
-        self.text("Микрофон", 28., 203., 15., 1, INK);
+        self.text("Микрофон", 28., 197., 15., 1, INK);
         self.field(a, Action::Microphones, INPUT, open);
         let device = a.sources.iter().find(|d| d.id == a.source.id);
         let missing = device.is_none() && !a.source.id.is_empty() && a.fetching.is_none();
