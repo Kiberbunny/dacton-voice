@@ -140,10 +140,12 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev libssl-dev squashfs-tools
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev libssl-dev squashfs-tools zstd
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
+      - name: Install cargo-generate-rpm
+        run: cargo install cargo-generate-rpm --locked
       - name: Install appimagetool
         run: |
           case "$(uname -m)" in
@@ -178,6 +180,10 @@ jobs:
         run: cargo build --release --locked
       - name: Build .deb
         run: cargo deb --no-build --locked
+      - name: Build .rpm
+        run: cargo generate-rpm
+      - name: Build Arch package
+        run: sh packaging/linux/arch-pkg.sh target/release/dacton-voice-gigaam x64 dist/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst
       - name: Build AppImage
         run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-x64.AppImage
       - name: Stage artifacts
@@ -185,6 +191,7 @@ jobs:
           mkdir -p dist
           cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-x64
           cp target/debian/*.deb dist/dacton-voice-gigaam-v4-linux-x64.deb
+          cp target/generate-rpm/*.rpm dist/dacton-voice-gigaam-v4-linux-x64.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: dacton-voice-gigaam-v4-linux-x64
@@ -199,10 +206,12 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev libssl-dev squashfs-tools
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev libssl-dev squashfs-tools zstd
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
+      - name: Install cargo-generate-rpm
+        run: cargo install cargo-generate-rpm --locked
       - name: Install appimagetool
         run: |
           case "$(uname -m)" in
@@ -237,6 +246,10 @@ jobs:
         run: cargo build --release --locked
       - name: Build .deb
         run: cargo deb --no-build --locked
+      - name: Build .rpm
+        run: cargo generate-rpm
+      - name: Build Arch package
+        run: sh packaging/linux/arch-pkg.sh target/release/dacton-voice-gigaam arm64 dist/dacton-voice-gigaam-v4-linux-arm64.pkg.tar.zst
       - name: Build AppImage
         run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-arm64.AppImage
       - name: Stage artifacts
@@ -244,6 +257,7 @@ jobs:
           mkdir -p dist
           cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-arm64
           cp target/debian/*.deb dist/dacton-voice-gigaam-v4-linux-arm64.deb
+          cp target/generate-rpm/*.rpm dist/dacton-voice-gigaam-v4-linux-arm64.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: dacton-voice-gigaam-v4-linux-arm64

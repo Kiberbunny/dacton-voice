@@ -16,8 +16,8 @@
 | --- | --- |
 | Windows 10 / 11 · x64 | EXE |
 | Windows 10 / 11 · ARM64 | EXE |
-| Linux · x64 | бинарник, `.deb` и AppImage |
-| Linux · ARM64 | бинарник, `.deb` и AppImage |
+| Linux · x64 | бинарник, `.deb`, `.rpm`, `.pkg.tar.zst` и AppImage |
+| Linux · ARM64 | бинарник, `.deb`, `.rpm`, `.pkg.tar.zst` и AppImage |
 
 В Windows достаточно одного EXE: `DirectML.dll` вшита в исполняемый файл и автоматически распаковывается при запуске. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. AppImage можно запустить после `chmod +x dacton-voice-gigaam-v4-linux-*.AppImage`.
 
@@ -77,7 +77,19 @@ GigaAM v4 работает в пакетном режиме: пока идёт �
 sudo apt install ./dacton-voice-gigaam-v4-linux-*.deb
 ```
 
-Для Arch Linux подготовлен `packaging/arch/PKGBUILD` (x86_64 и aarch64):
+Для openSUSE и Fedora доступен `.rpm`:
+
+```sh
+sudo rpm -i ./dacton-voice-gigaam-v4-linux-*.rpm
+```
+
+Для Arch Linux можно установить готовый `.pkg.tar.zst`:
+
+```sh
+sudo pacman -U ./dacton-voice-gigaam-v4-linux-*.pkg.tar.zst
+```
+
+Или собрать пакет из исходников через `packaging/arch/PKGBUILD` (x86_64 и aarch64):
 
 ```sh
 cd packaging/arch
@@ -127,7 +139,7 @@ cargo build --release --locked
 cargo deb --no-build --locked
 ```
 
-Для Arch Linux используйте `packaging/arch/PKGBUILD`. Кросс-компиляция под ARM64 выполняется установкой цели `aarch64-unknown-linux-gnu` и соответствующего линкера. [Подробности проверки](docs/TESTS.md).
+Для сборки `.rpm` установите `cargo-generate-rpm` и выполните `cargo generate-rpm` после сборки релизного бинарника. Для Arch Linux доступны готовый пакет `.pkg.tar.zst` и `packaging/arch/PKGBUILD` (сборка готового пакета из релизного бинарника: `sh packaging/linux/arch-pkg.sh target/release/dacton-voice-gigaam x64 dist/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst`). Кросс-компиляция под ARM64 выполняется установкой цели `aarch64-unknown-linux-gnu` и соответствующего линкера. [Подробности проверки](docs/TESTS.md).
 
 ## Лицензия
 

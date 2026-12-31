@@ -747,6 +747,7 @@ impl App {
                     self.recording = None;
                     match result {
                         Ok(t) => {
+                            let t = dacton_voice_gigaam::fix_mixed_script(&t);
                             let t = if self.chat_mode {
                                 dacton_voice_gigaam::chat_style(&t)
                             } else {
