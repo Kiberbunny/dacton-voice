@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.dacton.voice.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Dacton Voice</name>
+  <summary>Локальная офлайн-диктовка с TinyASR</summary>
+  <description>
+    <p>Dacton Voice — локальная офлайн-диктовка для Windows и Linux. Нажмите горячую клавишу, произнесите фразу и нажмите её снова, чтобы вставить текст в активное поле.</p>
+    <p>Встроенная модель TinyASR распознаёт русскую, английскую и украинскую речь без интернета. Доступны ввод по ходу речи, пакетный режим, системный трей, автозапуск и настройка микрофона и цвета индикатора.</p>
+  </description>
+  <launchable type="desktop-id">dacton-voice.desktop</launchable>
+  <provides>
+    <binary>dacton-voice</binary>
+  </provides>
+  <url type="homepage">https://github.com/Kiberbunny/dacton-voice</url>
+  <url type="bugtracker">https://github.com/Kiberbunny/dacton-voice/issues</url>
+  <developer id="github.com.kiberbunny">
+    <name>Dacton Voice contributors</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.5.3" date="2026-12-31"/>
+  </releases>
+</component>

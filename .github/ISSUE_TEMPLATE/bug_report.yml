@@ -1,0 +1,66 @@
+name: Сообщить об ошибке
+description: Опишите проблему в Dacton Voice
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Операционная система
+      options:
+        - Windows 10/11
+        - Ubuntu / Debian
+        - Fedora / openSUSE
+        - Arch Linux / CachyOS
+        - Другое
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: Архитектура
+      options:
+        - x64
+        - ARM64
+        - Другое
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Версия
+      options:
+        - Dacton Voice (TinyASR)
+        - Dacton Voice (GigaAM v4)
+        - Другое
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Тег релиза
+      placeholder: v0.5.3 или v0.5.3-gigaam-v4
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Описание ошибки
+      placeholder: Что произошло и что вы ожидали?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Дополнительно
+      description: Текст ошибки, скриншоты или особенности микрофона и рабочего стола
+      render: text
+    validations:
+      required: false

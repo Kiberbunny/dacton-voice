@@ -18,6 +18,7 @@ install -Dm644 "$root/packaging/linux/dacton-voice.desktop" "$appdir/dacton-voic
 install -Dm644 "$root/packaging/linux/dacton-voice.desktop" "$appdir/usr/share/applications/dacton-voice.desktop"
 install -Dm644 "$root/assets/dacton-voice.png" "$appdir/dacton-voice.png"
 install -Dm644 "$root/assets/dacton-voice.png" "$appdir/usr/share/icons/hicolor/512x512/apps/dacton-voice.png"
+install -Dm644 "$root/packaging/linux/dacton-voice.appdata.xml" "$appdir/usr/share/metainfo/dacton-voice.appdata.xml"
 
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh

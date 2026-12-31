@@ -1,0 +1,35 @@
+name: Предложить улучшение
+description: Идея или запрос новой возможности
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Задача
+      description: Какую проблему или неудобство стоит решить?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+      placeholder: Опишите желаемое поведение
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Версия
+      options:
+        - Dacton Voice (TinyASR)
+        - Dacton Voice (GigaAM v4)
+        - Обе версии
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Альтернативы и дополнительный контекст
+    validations:
+      required: false

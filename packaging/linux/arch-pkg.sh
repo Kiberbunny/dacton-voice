@@ -31,6 +31,7 @@ trap 'rm -rf "$stage"' EXIT
 install -Dm755 "$binary" "$stage/usr/bin/$pkgname"
 install -Dm644 "$root/packaging/linux/$pkgname.desktop" "$stage/usr/share/applications/$pkgname.desktop"
 install -Dm644 "$root/assets/dacton-voice.png" "$stage/usr/share/icons/hicolor/512x512/apps/$pkgname.png"
+install -Dm644 "$root/packaging/linux/dacton-voice.appdata.xml" "$stage/usr/share/metainfo/dacton-voice.appdata.xml"
 install -Dm644 "$root/LICENSE" "$stage/usr/share/licenses/$pkgname/LICENSE"
 install -Dm644 "$root/THIRD-PARTY.txt" "$stage/usr/share/licenses/$pkgname/THIRD-PARTY.txt"
 

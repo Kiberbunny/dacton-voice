@@ -61,6 +61,7 @@ assets = [
   ["target/release/dacton-voice", "usr/bin/", "755"],
   ["packaging/linux/dacton-voice.desktop", "usr/share/applications/", "644"],
   ["assets/dacton-voice.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+  ["packaging/linux/dacton-voice.appdata.xml", "usr/share/metainfo/", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -71,6 +72,7 @@ assets = [
   { source = "target/release/dacton-voice", dest = "/usr/bin/dacton-voice", mode = "755" },
   { source = "packaging/linux/dacton-voice.desktop", dest = "/usr/share/applications/dacton-voice.desktop", mode = "644" },
   { source = "assets/dacton-voice.png", dest = "/usr/share/icons/hicolor/512x512/apps/dacton-voice.png", mode = "644" },
+  { source = "packaging/linux/dacton-voice.appdata.xml", dest = "/usr/share/metainfo/dacton-voice.appdata.xml", mode = "644" },
   { source = "LICENSE", dest = "/usr/share/licenses/dacton-voice/LICENSE", mode = "644" },
   { source = "THIRD-PARTY.txt", dest = "/usr/share/licenses/dacton-voice/THIRD-PARTY.txt", mode = "644" },
 ]
