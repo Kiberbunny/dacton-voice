@@ -156,13 +156,6 @@ jobs:
           pattern: dacton-voice-*
           path: dist
           merge-multiple: true
-      - name: Generate release notes
-        if: steps.tag.outputs.valid == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/${{ github.repository }}/releases/generate-notes" \
-            -f tag_name="${GITHUB_REF_NAME}" --jq .body > release-notes.md
       - name: Publish release
         if: steps.tag.outputs.valid == 'true'
         uses: softprops/action-gh-release@v2
@@ -170,5 +163,31 @@ jobs:
           name: Dacton Voice ${{ github.ref_name }} (TinyASR)
           prerelease: false
           make_latest: true
-          body_path: release-notes.md
+          generate_release_notes: true
+          body: |
+            ## Dacton Voice ${{ github.ref_name }} — TinyASR
+
+            Локальная офлайн-диктовка для Windows и Linux без отправки речи в сеть. Распознавание работает на встроенной модели TinyASR и поддерживает русский, английский и украинский языки.
+
+            ### Возможности
+            - Горячая клавиша для начала и остановки диктовки.
+            - Ввод текста в активное поле приложения, вставка через буфер обмена на Wayland.
+            - Настройки языка, микрофона, сочетания клавиш, автозапуска и цвета индикатора.
+            - Встроенный детектор голоса Silero VAD.
+            - Системный трей и автозапуск в Windows и Linux.
+
+            ### Установка
+            **Windows (x64 / ARM64):** скачайте `dacton-voice-tinyasr-windows-x64.exe` или `dacton-voice-tinyasr-windows-arm64.exe` и запустите. Установка не требуется.
+
+            **Ubuntu / Debian (x64 / ARM64):**
+            ```bash
+            sudo apt install ./dacton-voice-tinyasr-linux-*.deb
+            ```
+            После установки приложение доступно в меню как **Dacton Voice** и запускается командой `dacton-voice`.
+
+            **Linux AppImage / портативный бинарник:**
+            ```bash
+            chmod +x dacton-voice-tinyasr-linux-*.AppImage
+            ./dacton-voice-tinyasr-linux-*.AppImage
+            ```
           files: dist/*
