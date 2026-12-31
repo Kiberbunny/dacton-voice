@@ -65,7 +65,7 @@ assets = [
   ["target/release/dacton-voice-gigaam", "usr/bin/", "755"],
   ["packaging/linux/dacton-voice-gigaam.desktop", "usr/share/applications/", "644"],
   ["assets/dacton-voice.png", "usr/share/icons/hicolor/512x512/apps/dacton-voice-gigaam.png", "644"],
-  ["packaging/linux/dacton-voice-gigaam.appdata.xml", "usr/share/metainfo/", "644"],
+  ["packaging/linux/dacton-voice-gigaam.appdata.xml", "usr/share/metainfo/app.dacton.voice.gigaam.appdata.xml", "644"],
 ]
 
 [package.metadata.generate-rpm]
@@ -76,7 +76,7 @@ assets = [
   { source = "target/release/dacton-voice-gigaam", dest = "/usr/bin/dacton-voice-gigaam", mode = "755" },
   { source = "packaging/linux/dacton-voice-gigaam.desktop", dest = "/usr/share/applications/dacton-voice-gigaam.desktop", mode = "644" },
   { source = "assets/dacton-voice.png", dest = "/usr/share/icons/hicolor/512x512/apps/dacton-voice-gigaam.png", mode = "644" },
-  { source = "packaging/linux/dacton-voice-gigaam.appdata.xml", dest = "/usr/share/metainfo/dacton-voice-gigaam.appdata.xml", mode = "644" },
+  { source = "packaging/linux/dacton-voice-gigaam.appdata.xml", dest = "/usr/share/metainfo/app.dacton.voice.gigaam.appdata.xml", mode = "644" },
   { source = "LICENSE", dest = "/usr/share/licenses/dacton-voice-gigaam/LICENSE", mode = "644" },
   { source = "THIRD-PARTY.txt", dest = "/usr/share/licenses/dacton-voice-gigaam/THIRD-PARTY.txt", mode = "644" },
 ]
