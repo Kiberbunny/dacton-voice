@@ -268,16 +268,36 @@ jobs:
           pattern: dacton-voice-gigaam-v3-*
           path: dist
           merge-multiple: true
-      - name: Generate release notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/${{ github.repository }}/releases/generate-notes" \
-            -f tag_name="${GITHUB_REF_NAME}" --jq .body > release-notes.md
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           name: Dacton Voice ${{ github.ref_name }} (GigaAM v3 · Только русский)
           prerelease: true
-          body_path: release-notes.md
+          generate_release_notes: true
+          body: |
+            ## Dacton Voice ${{ github.ref_name }} — GigaAM v3 (только русский)
+
+            Локальная офлайн-диктовка для Windows и Linux на модели Сбера **GigaAM v3 (int8 ONNX, e2e CTC)** с пунктуацией. Поддерживается только русский язык.
+
+            ### Возможности
+            - Полностью офлайн-распознавание: модель GigaAM v3 вшита в исполняемый файл.
+            - Пакетный режим диктовки: запись фразы, остановка, распознавание и вставка готового текста с пунктуацией.
+            - Встроенный детектор голоса Silero VAD для обрезки тишины до и после фразы.
+            - В Windows `DirectML.dll` вшита в EXE и распаковывается автоматически при запуске.
+            - Устанавливается параллельно с версией TinyASR: отдельный бинарник `dacton-voice-gigaam`, отдельные настройки, ярлык и пакет.
+
+            ### Установка
+            **Windows (x64 / ARM64):** скачайте `dacton-voice-gigaam-v3-windows-x64.exe` или `dacton-voice-gigaam-v3-windows-arm64.exe` и запустите. Установка не требуется.
+
+            **Ubuntu / Debian (x64 / ARM64):**
+            ```bash
+            sudo apt install ./dacton-voice-gigaam-v3-linux-*.deb
+            ```
+            После установки приложение доступно в меню как **Dacton Voice (GigaAM v3)** и запускается командой `dacton-voice-gigaam`. Пакет можно ставить одновременно с `dacton-voice`.
+
+            **Linux AppImage / портативный бинарник:**
+            ```bash
+            chmod +x dacton-voice-gigaam-v3-linux-*.AppImage
+            ./dacton-voice-gigaam-v3-linux-*.AppImage
+            ```
           files: dist/*
