@@ -12,10 +12,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     let _ = args.get(2);
     let t = std::time::Instant::now();
-    skvoza_voice_clean_gigaam::ensure_model()?;
+    dacton_voice_gigaam::ensure_model()?;
     eprintln!("Loaded in {:?}", t.elapsed());
     let t = std::time::Instant::now();
-    let text = skvoza_voice_clean_gigaam::transcribe(&input, spec.sample_rate, 0)?;
+    let text = dacton_voice_gigaam::transcribe(&input, spec.sample_rate, 0)?;
     eprintln!(
         "{:.2}s audio decoded in {:?}",
         input.len() as f32 / spec.sample_rate as f32,

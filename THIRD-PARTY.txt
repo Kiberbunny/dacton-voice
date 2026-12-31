@@ -1,4 +1,4 @@
-SKVOZA VOICE Clean (GigaAM v3) 0.5.3
+Dacton Voice (GigaAM v3) 0.5.3
 GPL-3.0-or-later — see LICENSE
 
 GigaAM v3 ONNX (int8, e2e CTC) — https://huggingface.co/istupakov/gigaam-v3-onnx

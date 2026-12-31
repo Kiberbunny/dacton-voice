@@ -34,7 +34,7 @@ fn prepare_directml() {
 
     if let Some(dir) = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
-        .map(|root| root.join("SKVOZA VOICE GigaAM").join("bin"))
+        .map(|root| root.join("Dacton Voice GigaAM").join("bin"))
         && write_dll(&dir, &dir.join("DirectML.dll")).is_ok()
     {
         let wide: Vec<u16> = OsStr::new(&dir)
@@ -51,12 +51,12 @@ fn main() {
     #[cfg(target_os = "windows")]
     prepare_directml();
     if let Err(e) = desktop::run() {
-        eprintln!("SKVOZA VOICE Clean (GigaAM v3) — {e}");
+        eprintln!("Dacton Voice (GigaAM v3) — {e}");
         #[cfg(windows)]
         desktop::alert(&e);
         #[cfg(target_os = "linux")]
         let _ = std::process::Command::new("notify-send")
-            .args(["SKVOZA VOICE Clean (GigaAM v3)", &e])
+            .args(["Dacton Voice (GigaAM v3)", &e])
             .status();
     }
 }

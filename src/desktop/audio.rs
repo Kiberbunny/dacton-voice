@@ -1,4 +1,4 @@
-use skvoza_voice_clean_gigaam::{Convert, LIMIT, RATE, Speech};
+use dacton_voice_gigaam::{Convert, LIMIT, RATE, Speech};
 use std::sync::{
     Arc,
     atomic::{AtomicU8, Ordering},

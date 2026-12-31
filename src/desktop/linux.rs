@@ -91,7 +91,7 @@ impl X {
         )?
         .check()?;
         c.create_gc(gc, window, &CreateGCAux::new())?.check()?;
-        let scale = env::var("SKVOZA_VOICE_SCALE")
+        let scale = env::var("DACTON_VOICE_SCALE")
             .or_else(|_| env::var("GOVORI_SCALE"))
             .or_else(|_| env::var("GDK_SCALE"))
             .ok()
@@ -477,12 +477,12 @@ fn action(s: &[u8]) -> Option<Action> {
     }
 }
 fn notify(text: &str) {
-    eprintln!("SKVOZA VOICE Clean (GigaAM v3) — {text}");
+    eprintln!("Dacton Voice (GigaAM v3) — {text}");
     let _ = std::thread::spawn({
         let text = text.to_string();
         move || {
             let _ = Command::new("notify-send")
-                .args(["-t", "3000", "SKVOZA VOICE Clean (GigaAM v3)", &text])
+                .args(["-t", "3000", "Dacton Voice (GigaAM v3)", &text])
                 .status();
         }
     });
@@ -505,10 +505,10 @@ impl ksni::Tray for Tray {
         let _ = self.tx.send(Action::Settings);
     }
     fn id(&self) -> String {
-        "skvoza-voice-clean-gigaam".into()
+        "dacton-voice-gigaam".into()
     }
     fn title(&self) -> String {
-        "SKVOZA VOICE Clean (GigaAM v3)".into()
+        "Dacton Voice (GigaAM v3)".into()
     }
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         [16, 22, 32, 48, 64]
@@ -572,12 +572,12 @@ impl ksni::Tray for Tray {
 fn main_loop() -> Any<()> {
     let cmd = env::args().nth(1).unwrap_or("--idle".to_string());
     let first = action(cmd.as_bytes())
-        .ok_or("skvoza-voice-clean-gigaam [--settings | --toggle | --cancel | --quit | --ru | --en | --uk | --live | --final | --space | --f8 | --f9 | --copy]")?;
+        .ok_or("dacton-voice-gigaam [--settings | --toggle | --cancel | --quit | --ru | --en | --uk | --live | --final | --space | --f8 | --f9 | --copy]")?;
     let dir = env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .ok_or("Нужен XDG_RUNTIME_DIR или HOME")?
-        .join("skvoza-voice-clean-gigaam");
+        .join("dacton-voice-gigaam");
     fs::DirBuilder::new()
         .mode(0o700)
         .recursive(true)
@@ -627,7 +627,7 @@ fn main_loop() -> Any<()> {
     }
     .assume_sni_available(true)
     .spawn()
-    .map_err(|e| eprintln!("SKVOZA VOICE Clean (GigaAM v3) · трей недоступен ({e})"))
+    .map_err(|e| eprintln!("Dacton Voice (GigaAM v3) · трей недоступен ({e})"))
     .ok();
     let mut prev = Mode::Hidden;
     let mut native = None;
@@ -660,7 +660,7 @@ fn main_loop() -> Any<()> {
             && app.prefs.open
             && let Err(e) = wayland::process(&mut native, &mut app, &mut os)
         {
-            eprintln!("SKVOZA VOICE Clean (GigaAM v3) · Wayland — {e}");
+            eprintln!("Dacton Voice (GigaAM v3) · Wayland — {e}");
             app.prefs.close();
             notify("Не удалось открыть настройки.");
         }

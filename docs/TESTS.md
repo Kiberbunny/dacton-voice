@@ -19,7 +19,7 @@
 
 - В тесте с задержкой редактора предыдущая версия оставляла в поле только первое слово. Теперь приложение перепроверяет текст перед курсором и после подтверждения вводит последнюю версию фразы. Смена фокуса и стойкое несовпадение текста останавливают замену. При сбое аудио уже введённый текст остаётся в поле.
 - Автоматические тесты прошли успешно (31 из 31). Отдельно выполнены два прогона TinyASR с имитацией задержки редактора на 360 мс. Контрольная запись из восьми повторов фразы воспроизводилась с ускорением в 1,65 и 2 раза. Итоговый текст в тестовом поле совпал с выводом модели в обоих прогонах. Модель выдала соответственно 64 и 63 слова вместо ожидаемых 64. Это проверка доставки текста, для оценки точности распознавания нужен отдельный набор записей.
-- Для повторения укажите в переменной окружения `SKVOZA_TEST_FAST_WAV` путь к длинной тестовой записи PCM16, моно, 16 кГц. Запустите `cargo test --release --locked --bin skvoza-voice-clean-gigaam rapid_speech_with_delayed_editor -- --ignored --nocapture`. Физический микрофон и окна приложений в этом тесте не используются.
+- Для повторения укажите в переменной окружения `DACTON_TEST_FAST_WAV` путь к длинной тестовой записи PCM16, моно, 16 кГц. Запустите `cargo test --release --locked --bin dacton-voice-gigaam rapid_speech_with_delayed_editor -- --ignored --nocapture`. Физический микрофон и окна приложений в этом тесте не используются.
 
 ## Сборки Linux и macOS
 
@@ -38,8 +38,8 @@
 Для повторения проверки нужен отдельный интерактивный рабочий стол или несколько секунд без работы за клавиатурой. Тест открывает временный профиль Chromium с локальной страницей. Путь ниже замените на путь к своему браузеру. Если Windows не даёт окну фокус, переменная `GOVORI_TEST_CLICK=1` разрешает щелчок по отдельному окну самого теста.
 
 ```powershell
-$env:SKVOZA_TEST_CHROMIUM = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-cargo test --release --locked --bin skvoza-voice-clean-gigaam live_revisions -- --ignored --nocapture
+$env:DACTON_TEST_CHROMIUM = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+cargo test --release --locked --bin dacton-voice-gigaam live_revisions -- --ignored --nocapture
 ```
 
 # Предыдущие проверки 0.5.0
@@ -78,8 +78,8 @@ cargo test --release --locked --bin skvoza-voice-clean-gigaam live_revisions -- 
 
 ```powershell
 $env:GOVORI_TEST_WAV = 'C:\Samples\test-ru.wav'
-cargo test --release --locked --bin skvoza-voice-clean-gigaam type_in_native_edit -- --ignored --nocapture
-cargo test --release --locked --bin skvoza-voice-clean-gigaam type_in_rich_edit -- --ignored --nocapture
+cargo test --release --locked --bin dacton-voice-gigaam type_in_native_edit -- --ignored --nocapture
+cargo test --release --locked --bin dacton-voice-gigaam type_in_rich_edit -- --ignored --nocapture
 ```
 
 Иллюстрации для README получены с помощью встроенной отрисовки, без имён пользовательских устройств. В ходе тестов окна работающей программы отдельно проверялись через PrintWindow и в тестовых сеансах Linux.

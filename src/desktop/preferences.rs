@@ -571,7 +571,7 @@ impl Art {
         v
     }
     fn header(&mut self, a: &App) {
-        self.text("SKVOZA VOICE Clean (GigaAM v3)", 27., 36., 19., 2, INK);
+        self.text("Dacton Voice (GigaAM v3)", 27., 36., 19., 2, INK);
         self.cv.rect([28., 70., 420., 1.], 0., EDGE);
         self.link(a, Action::Dismiss, [432., 11., 32., 32.]);
         self.cv.line(&[(443., 22.), (453., 32.)], 1.6, SECONDARY);

@@ -26,8 +26,8 @@ impl Fixture {
     }
 
     fn open(kind: &str) -> Self {
-        let browser = std::env::var_os("SKVOZA_TEST_CHROMIUM").expect("path to chrome.exe");
-        let marker = format!("skvoza-{}-{kind}", std::process::id());
+        let browser = std::env::var_os("DACTON_TEST_CHROMIUM").expect("path to chrome.exe");
+        let marker = format!("dacton-{}-{kind}", std::process::id());
         let dir = std::env::temp_dir().join(&marker);
         fs::create_dir(&dir).unwrap();
         let html = dir.join("test.html");
@@ -77,7 +77,7 @@ impl Fixture {
                 let helper = CreateWindowExW(
                     WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
                     w!("EDIT"),
-                    w!("SKVOZA VOICE Clean (GigaAM v3) test"),
+                    w!("Dacton Voice (GigaAM v3) test"),
                     WS_POPUP | WS_BORDER | WS_VISIBLE,
                     75,
                     120,
@@ -127,7 +127,7 @@ impl Drop for Fixture {
 }
 
 #[test]
-#[ignore = "interactive, set SKVOZA_TEST_CHROMIUM to the Chromium executable"]
+#[ignore = "interactive, set DACTON_TEST_CHROMIUM to the Chromium executable"]
 fn live_revisions() {
     unsafe {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);

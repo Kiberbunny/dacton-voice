@@ -13,16 +13,16 @@ appdir=$(mktemp -d)
 trap 'rm -rf "$appdir"' EXIT
 chmod 755 "$appdir"
 
-install -Dm755 "$binary" "$appdir/usr/bin/skvoza-voice-clean-gigaam"
-install -Dm644 "$root/packaging/linux/skvoza-voice-clean-gigaam.desktop" "$appdir/skvoza-voice-clean-gigaam.desktop"
-install -Dm644 "$root/packaging/linux/skvoza-voice-clean-gigaam.desktop" "$appdir/usr/share/applications/skvoza-voice-clean-gigaam.desktop"
-install -Dm644 "$root/assets/skvoza-voice-clean.png" "$appdir/skvoza-voice-clean-gigaam.png"
-install -Dm644 "$root/assets/skvoza-voice-clean.png" "$appdir/usr/share/icons/hicolor/512x512/apps/skvoza-voice-clean-gigaam.png"
+install -Dm755 "$binary" "$appdir/usr/bin/dacton-voice-gigaam"
+install -Dm644 "$root/packaging/linux/dacton-voice-gigaam.desktop" "$appdir/dacton-voice-gigaam.desktop"
+install -Dm644 "$root/packaging/linux/dacton-voice-gigaam.desktop" "$appdir/usr/share/applications/dacton-voice-gigaam.desktop"
+install -Dm644 "$root/assets/dacton-voice.png" "$appdir/dacton-voice-gigaam.png"
+install -Dm644 "$root/assets/dacton-voice.png" "$appdir/usr/share/icons/hicolor/512x512/apps/dacton-voice-gigaam.png"
 
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/skvoza-voice-clean-gigaam" "$@"
+exec "$HERE/usr/bin/dacton-voice-gigaam" "$@"
 EOF
 chmod +x "$appdir/AppRun"
 

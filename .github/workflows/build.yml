@@ -28,13 +28,13 @@ jobs:
         run: |
           mkdir -p models/gigaam-v3
           if [ ! -s models/gigaam-v3/vocab.txt ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
               -o models/gigaam-v3/vocab.txt.part
             mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
           fi
           if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
@@ -64,10 +64,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean-gigaam.exe dist/skvoza-voice-clean-gigaam-windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/dacton-voice-gigaam.exe dist/dacton-voice-gigaam-v3-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-windows-x64
+          name: dacton-voice-gigaam-v3-windows-x64
           path: dist/*
           if-no-files-found: error
 
@@ -89,13 +89,13 @@ jobs:
         run: |
           mkdir -p models/gigaam-v3
           if [ ! -s models/gigaam-v3/vocab.txt ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
               -o models/gigaam-v3/vocab.txt.part
             mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
           fi
           if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
@@ -125,10 +125,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean-gigaam.exe dist/skvoza-voice-clean-gigaam-windows-arm64.exe
+          cp target/aarch64-pc-windows-msvc/release/dacton-voice-gigaam.exe dist/dacton-voice-gigaam-v3-windows-arm64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-windows-arm64
+          name: dacton-voice-gigaam-v3-windows-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -163,13 +163,13 @@ jobs:
         run: |
           mkdir -p models/gigaam-v3
           if [ ! -s models/gigaam-v3/vocab.txt ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
               -o models/gigaam-v3/vocab.txt.part
             mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
           fi
           if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
@@ -179,15 +179,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-x64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-x64
-          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-linux-x64.deb
+          cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-x64
+          cp target/debian/*.deb dist/dacton-voice-gigaam-v3-linux-x64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-linux-x64
+          name: dacton-voice-gigaam-v3-linux-x64
           path: dist/*
           if-no-files-found: error
 
@@ -222,13 +222,13 @@ jobs:
         run: |
           mkdir -p models/gigaam-v3
           if [ ! -s models/gigaam-v3/vocab.txt ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
               -o models/gigaam-v3/vocab.txt.part
             mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
           fi
           if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
-            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+            curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
               "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
@@ -238,15 +238,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-arm64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-arm64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-arm64
-          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-linux-arm64.deb
+          cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-arm64
+          cp target/debian/*.deb dist/dacton-voice-gigaam-v3-linux-arm64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-linux-arm64
+          name: dacton-voice-gigaam-v3-linux-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -265,7 +265,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: skvoza-voice-clean-*
+          pattern: dacton-voice-gigaam-v3-*
           path: dist
           merge-multiple: true
       - name: Generate release notes
@@ -277,7 +277,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: SKVOZA VOICE Clean ${{ github.ref_name }} (GigaAM v3 · Только русский)
+          name: Dacton Voice ${{ github.ref_name }} (GigaAM v3 · Только русский)
           prerelease: true
           body_path: release-notes.md
           files: dist/*

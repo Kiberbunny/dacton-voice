@@ -49,27 +49,27 @@ fn data_models_dir() -> PathBuf {
     #[cfg(windows)]
     {
         if let Some(root) = std::env::var_os("LOCALAPPDATA") {
-            return PathBuf::from(root).join("SKVOZA VOICE GigaAM").join("models");
+            return PathBuf::from(root).join("Dacton Voice GigaAM").join("models");
         }
         if let Some(root) = std::env::var_os("APPDATA") {
-            return PathBuf::from(root).join("SKVOZA VOICE GigaAM").join("models");
+            return PathBuf::from(root).join("Dacton Voice GigaAM").join("models");
         }
     }
     #[cfg(target_os = "linux")]
     {
         if let Some(root) = std::env::var_os("XDG_DATA_HOME") {
-            return PathBuf::from(root).join("skvoza-voice-gigaam").join("models");
+            return PathBuf::from(root).join("dacton-voice-gigaam").join("models");
         }
         if let Some(home) = std::env::var_os("HOME") {
             return PathBuf::from(home)
-                .join(".local/share/skvoza-voice-gigaam/models");
+                .join(".local/share/dacton-voice-gigaam/models");
         }
     }
     #[cfg(target_os = "macos")]
     {
         if let Some(home) = std::env::var_os("HOME") {
             return PathBuf::from(home)
-                .join("Library/Application Support/skvoza-voice-gigaam/models");
+                .join("Library/Application Support/dacton-voice-gigaam/models");
         }
     }
     PathBuf::from("models")

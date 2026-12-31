@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=SKVOZA VOICE Clean (GigaAM v3)
+Name=Dacton Voice (GigaAM v3)
 Comment=Локальная офлайн-диктовка на GigaAM v3
-Exec=skvoza-voice-clean-gigaam
-Icon=skvoza-voice-clean-gigaam
+Exec=dacton-voice-gigaam
+Icon=dacton-voice-gigaam
 Terminal=false
 Categories=Utility;AudioVideo;
 StartupNotify=false
