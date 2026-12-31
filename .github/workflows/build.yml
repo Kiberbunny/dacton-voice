@@ -39,6 +39,11 @@ jobs:
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
           fi
+      - name: Prepare ort-sys output directories
+        shell: bash
+        run: |
+          mkdir -p target/x86_64-pc-windows-msvc/release/build/examples target/x86_64-pc-windows-msvc/release/build/deps
+          mkdir -p target/x86_64-pc-windows-msvc/release/examples target/x86_64-pc-windows-msvc/release/deps
       - name: Build
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
       - name: Stage artifact
@@ -46,7 +51,9 @@ jobs:
         run: |
           mkdir -p dist
           cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-gigaam-v3-windows-x64.exe
-          cp target/x86_64-pc-windows-msvc/release/DirectML.dll dist/DirectML.dll
+          dll=target/x86_64-pc-windows-msvc/release/build/DirectML.dll
+          [ -f "$dll" ] || dll=target/x86_64-pc-windows-msvc/release/DirectML.dll
+          cp "$dll" dist/DirectML.dll
       - uses: actions/upload-artifact@v4
         with:
           name: voice-gigaam-v3-windows-x64
@@ -82,6 +89,11 @@ jobs:
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
           fi
+      - name: Prepare ort-sys output directories
+        shell: bash
+        run: |
+          mkdir -p target/aarch64-pc-windows-msvc/release/build/examples target/aarch64-pc-windows-msvc/release/build/deps
+          mkdir -p target/aarch64-pc-windows-msvc/release/examples target/aarch64-pc-windows-msvc/release/deps
       - name: Build
         run: cargo build --release --locked --target aarch64-pc-windows-msvc
       - name: Stage artifact
@@ -89,7 +101,9 @@ jobs:
         run: |
           mkdir -p dist
           cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-gigaam-v3-windows-arm64.exe
-          cp target/aarch64-pc-windows-msvc/release/DirectML.dll dist/DirectML.dll
+          dll=target/aarch64-pc-windows-msvc/release/build/DirectML.dll
+          [ -f "$dll" ] || dll=target/aarch64-pc-windows-msvc/release/DirectML.dll
+          cp "$dll" dist/DirectML.dll
       - uses: actions/upload-artifact@v4
         with:
           name: voice-gigaam-v3-windows-arm64
