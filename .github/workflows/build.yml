@@ -24,11 +24,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-tinyasr-windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-clean-tinyasr-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-tinyasr-windows-x64
-          path: dist/skvoza-voice-tinyasr-windows-x64.exe
+          name: skvoza-voice-clean-tinyasr-windows-x64
+          path: dist/skvoza-voice-clean-tinyasr-windows-x64.exe
           if-no-files-found: error
 
   windows-arm64:
@@ -45,11 +45,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-tinyasr-windows-arm64.exe
+          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-clean-tinyasr-windows-arm64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-tinyasr-windows-arm64
-          path: dist/skvoza-voice-tinyasr-windows-arm64.exe
+          name: skvoza-voice-clean-tinyasr-windows-arm64
+          path: dist/skvoza-voice-clean-tinyasr-windows-arm64.exe
           if-no-files-found: error
 
   linux-x64:
@@ -78,15 +78,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-x64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-clean-tinyasr-linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-x64
-          cp target/debian/*.deb dist/skvoza-voice-tinyasr-linux-x64.deb
+          cp target/release/skvoza-voice-clean dist/skvoza-voice-clean-tinyasr-linux-x64
+          cp target/debian/*.deb dist/skvoza-voice-clean-tinyasr-linux-x64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-tinyasr-linux-x64
+          name: skvoza-voice-clean-tinyasr-linux-x64
           path: dist/*
           if-no-files-found: error
 
@@ -116,15 +116,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-arm64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-clean-tinyasr-linux-arm64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/skvoza-voice-tinyasr-linux-arm64
-          cp target/debian/*.deb dist/skvoza-voice-tinyasr-linux-arm64.deb
+          cp target/release/skvoza-voice-clean dist/skvoza-voice-clean-tinyasr-linux-arm64
+          cp target/debian/*.deb dist/skvoza-voice-clean-tinyasr-linux-arm64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-tinyasr-linux-arm64
+          name: skvoza-voice-clean-tinyasr-linux-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -153,7 +153,7 @@ jobs:
         if: steps.tag.outputs.valid == 'true'
         uses: actions/download-artifact@v4
         with:
-          pattern: voice-*
+          pattern: skvoza-voice-clean-*
           path: dist
           merge-multiple: true
       - name: Generate release notes

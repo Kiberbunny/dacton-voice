@@ -1,5 +1,5 @@
 # Maintainer: Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>
-pkgname=skvoza-voice-clean
+pkgname=skvoza-voice-clean-tinyasr
 pkgver=0.5.3
 pkgrel=1
 pkgdesc="SKVOZA VOICE CLEAN — локальная диктовка с TinyASR"

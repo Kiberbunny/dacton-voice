@@ -19,7 +19,7 @@
 | Linux · x64 | бинарник, `.deb` и AppImage |
 | Linux · ARM64 | бинарник, `.deb` и AppImage |
 
-В Windows достаточно одного EXE. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. AppImage можно запустить после `chmod +x skvoza-voice-tinyasr-linux-*.AppImage`.
+В Windows достаточно одного EXE. В Linux под Wayland готовая фраза попадает в буфер обмена, вставьте её через **Ctrl + V**. AppImage можно запустить после `chmod +x skvoza-voice-clean-tinyasr-linux-*.AppImage`.
 
 ## Первая диктовка
 
@@ -74,7 +74,7 @@
 Установите `.deb` в Ubuntu или Debian:
 
 ```sh
-sudo apt install ./skvoza-voice-tinyasr-linux-*.deb
+sudo apt install ./skvoza-voice-clean-tinyasr-linux-*.deb
 ```
 
 Для Arch Linux подготовлен `packaging/arch/PKGBUILD` (x86_64 и aarch64):
