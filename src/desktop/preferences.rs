@@ -11,7 +11,8 @@ use tiny_skia::{LineCap, PathBuilder, Pixmap, Stroke, Transform};
 
 pub const WIDTH: u32 = 476;
 const PROMPT_HEIGHT: u32 = 56;
-pub(super) const BASE: u32 = 594 + PROMPT_HEIGHT;
+const SOUND_HEIGHT: u32 = 56;
+pub(super) const BASE: u32 = 594 + PROMPT_HEIGHT + SOUND_HEIGHT;
 const INK: u32 = 0xf3f4f5;
 pub(super) const PAPER: u32 = 0x17191c;
 pub(super) const MINT: u32 = 0x89e6c1;
@@ -198,8 +199,9 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if !a.wayland {
         list.push((Live(!a.live), [26., 323., 424., 57.]));
     }
+    list.push((SoundCue(!a.sound_cue), [26., 381., 424., 56.]));
     if a.has_strip {
-        list.push((CopyPrompt(!a.copy_prompt), [26., 381., 424., 56.]));
+        list.push((CopyPrompt(!a.copy_prompt), [26., 437., 424., 56.]));
     }
     let y = palette_y(a);
     list.push((Login(!a.login), [26., y - 117., 424., 46.]));
@@ -231,6 +233,7 @@ fn same(a: Action, b: Action) -> bool {
         || matches!(
             (a, b),
             (Action::Live(_), Action::Live(_))
+                | (Action::SoundCue(_), Action::SoundCue(_))
                 | (Action::CopyPrompt(_), Action::CopyPrompt(_))
                 | (Action::Login(_), Action::Login(_))
         )
@@ -878,8 +881,18 @@ impl Art {
             );
             self.switch(a, Action::Live(!a.live), a.live, 354.);
         }
+        self.text("Звуковой сигнал записи", 28., 400., 15., 1, INK);
+        self.text(
+            "Тихий клик при начале и завершении",
+            28.,
+            422.,
+            13.,
+            0,
+            SECONDARY,
+        );
+        self.switch(a, Action::SoundCue(!a.sound_cue), a.sound_cue, 410.);
         if a.has_strip {
-            self.text("Предлагать копирование", 28., 400., 15., 1, INK);
+            self.text("Предлагать копирование", 28., 456., 15., 1, INK);
             self.text(
                 if a.wayland {
                     "Если не удалось скопировать диктовку."
@@ -887,12 +900,12 @@ impl Art {
                     "Если текст не удалось ввести в поле."
                 },
                 28.,
-                422.,
+                478.,
                 13.,
                 0,
                 SECONDARY,
             );
-            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 410.);
+            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 466.);
         }
         let y = palette_y(a);
         self.text("Запускать при входе в систему", 28., y - 95., 15., 1, INK);
@@ -1053,6 +1066,13 @@ mod tests {
             Some(Action::Live(false))
         );
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
+        for on in [false, true] {
+            let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
+            assert_eq!(toggle, Action::SoundCue(on));
+            a.act(toggle, &mut os);
+            assert_eq!(a.sound_cue, on);
+        }
+        assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         for on in [true, false] {
             let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
             assert_eq!(toggle, Action::CopyPrompt(on));
@@ -1070,8 +1090,8 @@ mod tests {
         a.act(Action::Settings, &mut os);
         a.pinned = Some((78, 120));
         assert_eq!(height(&a), BASE + 48);
-        input(&mut a, Input::Down, 401., 607.);
-        let reset = input(&mut a, Input::Up, 401., 607.).unwrap();
+        input(&mut a, Input::Down, 401., 660.);
+        let reset = input(&mut a, Input::Up, 401., 660.).unwrap();
         assert_eq!(reset, Action::ResetPosition);
         a.act(reset, &mut os);
         assert!(a.pinned.is_none());
@@ -1086,14 +1106,14 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 420., 410.).unwrap();
+        let act = click(&mut a, 420., 466.).unwrap();
         assert_eq!(act, Action::CopyPrompt(true));
         a.act(act, &mut os);
         assert!(a.copy_prompt && !a.login);
-        let act = click(&mut a, 164., 556.).unwrap();
+        let act = click(&mut a, 164., 612.).unwrap();
         a.act(act, &mut os);
         assert_eq!(a.accent, PALETTE[3]);
-        assert!(click(&mut a, 376., 558.).is_none());
+        assert!(click(&mut a, 376., 614.).is_none());
         for v in b"1100AA" {
             if let Some(action) = input(
                 &mut a,
@@ -1109,7 +1129,7 @@ mod tests {
         }
         assert_eq!(a.accent, 0x1100aa);
         assert!(luminance(a.tint()) >= 0.36);
-        let act = click(&mut a, 420., 461.).unwrap();
+        let act = click(&mut a, 420., 517.).unwrap();
         a.act(act, &mut os);
         assert!(a.login);
         a.sources = (0..9)

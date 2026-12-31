@@ -55,6 +55,10 @@ impl App {
         if !self.last_text.is_empty() {
             rows.push(item("Скопировать последнюю диктовку", Copy));
         }
+        for (i, phrase) in self.history.iter().enumerate() {
+            let label = super::recent_label(phrase);
+            rows.push(item(&label, CopyAt(i)));
+        }
         rows.extend([Rule, item("Выйти", Quit)]);
         rows
     }

@@ -18,6 +18,7 @@ mod linux;
 pub use linux::run;
 
 use audio::{Event, Recording};
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
@@ -44,8 +45,10 @@ enum Action {
     CustomColor,
     Language(usize),
     Live(bool),
+    SoundCue(bool),
     CopyPrompt(bool),
     Copy,
+    CopyAt(usize),
     Quit,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -149,6 +152,28 @@ fn option<'a>(data: &'a str, name: &str) -> Option<&'a str> {
 fn read_copy_prompt(data: &str) -> bool {
     option(data, "copy_prompt ") == Some("1")
 }
+fn read_sound_cue(data: &str) -> bool {
+    option(data, "sound_cue ") != Some("0")
+}
+const HISTORY_LIMIT: usize = 5;
+fn remember(history: &mut VecDeque<String>, text: &str) {
+    if text.is_empty() || history.back().is_some_and(|last| last == text) {
+        return;
+    }
+    if history.len() == HISTORY_LIMIT {
+        history.pop_front();
+    }
+    history.push_back(text.to_string());
+}
+fn recent_label(text: &str) -> String {
+    const LIMIT: usize = 42;
+    if text.chars().count() <= LIMIT {
+        return text.to_string();
+    }
+    let mut out: String = text.chars().take(LIMIT - 1).collect();
+    out.push('…');
+    out
+}
 fn custom_key(data: &str) -> Option<Chord> {
     let mut fields = option(data, "chord ")?.split_ascii_whitespace();
     let chord = Chord {
@@ -212,6 +237,7 @@ struct App {
     fetching: Option<std::sync::mpsc::Receiver<Vec<audio::Source>>>,
     bound: bool,
     live: bool,
+    sound_cue: bool,
     copy_prompt: bool,
     wayland: bool,
     portal_label: Option<String>,
@@ -225,6 +251,7 @@ struct App {
     started_wait: Instant,
     last_text: String,
     last_time: Instant,
+    history: VecDeque<String>,
     pending: bool,
     draft: String,
     confirmed: String,
@@ -269,6 +296,7 @@ impl App {
             login: startup::current(),
             bound,
             live,
+            sound_cue: read_sound_cue(&data),
             copy_prompt: read_copy_prompt(&data),
             wayland,
             portal_label: None,
@@ -282,6 +310,7 @@ impl App {
             started_wait: t,
             last_text: String::new(),
             last_time: t,
+            history: VecDeque::new(),
             pending: false,
             draft: String::new(),
             confirmed: String::new(),
@@ -351,6 +380,11 @@ impl App {
             "copy_prompt 1\n"
         } else {
             "copy_prompt 0\n"
+        });
+        data.push_str(if self.sound_cue {
+            "sound_cue 1\n"
+        } else {
+            "sound_cue 0\n"
         });
         if !self.source.id.is_empty() {
             data.push_str(&format!(
@@ -446,6 +480,16 @@ impl App {
         };
         self.expires = Some(Instant::now() + Duration::from_millis(1100));
     }
+    fn copy_out(&mut self, os: &mut impl System, text: &str) {
+        match os.copy(text) {
+            Ok(()) if self.mode == Mode::Manual => {
+                self.status.clear();
+                self.mode(Mode::Hidden);
+            }
+            Ok(()) => self.copied(),
+            Err(e) => self.message(e, false),
+        }
+    }
     fn stop(&mut self, os: &mut impl System) {
         self.recording = None;
         self.pending = false;
@@ -494,6 +538,9 @@ impl App {
                     self.last_text.clear();
                 }
                 if self.mode.active() {
+                    if self.recording.is_some() && self.sound_cue {
+                        audio::cue(false);
+                    }
                     self.retract(os);
                 }
                 self.stop(os);
@@ -503,6 +550,9 @@ impl App {
             Toggle if self.mode == Mode::Busy => {}
             Toggle if self.recording.is_some() => {
                 self.recording.as_ref().unwrap().finish();
+                if self.sound_cue {
+                    audio::cue(false);
+                }
                 self.mode(Mode::Busy);
             }
             Toggle => {
@@ -523,6 +573,9 @@ impl App {
                     Ok(r) => {
                         self.recording = Some(r);
                         self.mode(Mode::Opening);
+                        if self.sound_cue {
+                            audio::cue(true);
+                        }
                         if !self.wayland {
                             os.escape(true);
                             self.escape = true;
@@ -535,13 +588,12 @@ impl App {
                 }
             }
             Copy if !self.mode.active() && !self.last_text.is_empty() => {
-                match os.copy(&self.last_text) {
-                    Ok(()) if self.mode == Mode::Manual => {
-                        self.status.clear();
-                        self.mode(Mode::Hidden);
-                    }
-                    Ok(()) => self.copied(),
-                    Err(e) => self.message(e, false),
+                let text = self.last_text.clone();
+                self.copy_out(os, &text);
+            }
+            CopyAt(i) if !self.mode.active() => {
+                if let Some(text) = self.history.get(i).cloned() {
+                    self.copy_out(os, &text);
                 }
             }
             Language(k) if k < 3 && !self.mode.active() => {
@@ -593,6 +645,10 @@ impl App {
             }
             Live(on) if !self.mode.active() => {
                 self.live = on;
+                self.save();
+            }
+            SoundCue(on) if !self.mode.active() => {
+                self.sound_cue = on;
                 self.save();
             }
             CopyPrompt(on) if !self.mode.active() => {
@@ -709,6 +765,7 @@ impl App {
                     self.recording = None;
                     match result {
                         Ok(t) if !t.is_empty() => {
+                            remember(&mut self.history, &t);
                             self.mode(Mode::Busy);
                             self.last_time = Instant::now();
                             self.started_wait = self.last_time;
@@ -1133,6 +1190,7 @@ mod tests {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
         assert!(a.live && a.lang == 0 && a.key == preset(0) && a.mode == Mode::Hidden);
+        assert!(a.sound_cue);
         assert!(matches!(
             a.menu().first(),
             Some(Menu::Item(_, Action::Settings, _))
@@ -1144,6 +1202,64 @@ mod tests {
         a.mode(Mode::Live);
         a.act(Action::Language(0), &mut os);
         assert_eq!(a.lang, 1);
+    }
+    #[test]
+    fn history_keeps_last_five_without_consecutive_duplicates() {
+        let mut h = VecDeque::new();
+        for text in ["один", "один", "два", "три", "четыре", "пять", "шесть"] {
+            remember(&mut h, text);
+        }
+        let list: Vec<_> = h.iter().map(String::as_str).collect();
+        assert_eq!(list, ["два", "три", "четыре", "пять", "шесть"]);
+        remember(&mut h, "шесть");
+        assert_eq!(h.len(), 5);
+        assert_eq!(h.back().unwrap(), "шесть");
+        remember(&mut h, "");
+        assert_eq!(h.len(), 5);
+        let long = "а".repeat(50);
+        let label = recent_label(&long);
+        assert_eq!(label.chars().count(), 42);
+        assert!(label.ends_with('…'));
+        assert_eq!(recent_label("коротко"), "коротко");
+    }
+    #[test]
+    fn menu_copies_full_history_phrase() {
+        let mut os = Mock::default();
+        let mut a = App::new(&mut os);
+        a.last_text = "Последняя".into();
+        for text in ["Первая фраза", "Вторая очень длинная фраза"] {
+            remember(&mut a.history, text);
+        }
+        let rows = a.menu();
+        let copy = rows
+            .iter()
+            .position(|m| matches!(m, Menu::Item(_, Action::Copy, _)))
+            .unwrap();
+        assert!(matches!(
+            &rows[copy + 1],
+            Menu::Item(label, Action::CopyAt(0), _) if label == "Первая фраза"
+        ));
+        assert!(matches!(
+            &rows[copy + 2],
+            Menu::Item(label, Action::CopyAt(1), _) if label == "Вторая очень длинная фраза"
+        ));
+        a.act(Action::CopyAt(1), &mut os);
+        assert_eq!(os.copied.as_deref(), Some("Вторая очень длинная фраза"));
+        assert_eq!(a.mode, Mode::Copied);
+    }
+    #[test]
+    fn sound_cue_persists() {
+        let mut os = Mock::default();
+        let mut a = App::new(&mut os);
+        assert!(a.sound_cue && read_sound_cue(&a.config()));
+        assert!(read_sound_cue("0 1 1\n"));
+        assert!(!read_sound_cue("0 1 1\nsound_cue 0\n"));
+        assert!(read_sound_cue("0 1 1\nsound_cue 1\n"));
+        assert!(read_sound_cue("0 1 1\nsound_cue ?\n"));
+        a.act(Action::SoundCue(false), &mut os);
+        assert!(!a.sound_cue && !read_sound_cue(&a.config()));
+        a.act(Action::SoundCue(true), &mut os);
+        assert!(a.sound_cue && read_sound_cue(&a.config()));
     }
     #[test]
     fn position_settings() {
