@@ -2,7 +2,7 @@ SKVOZA VOICE Clean (GigaAM v3) 0.5.3
 GPL-3.0-or-later — see LICENSE
 
 GigaAM v3 ONNX (int8, e2e CTC) — https://huggingface.co/istupakov/gigaam-v3-onnx
-Downloaded at runtime into the external models/ directory; not embedded in the binary.
+Embedded into the executable and unpacked into the app data directory on first launch.
 GigaAM v3 model © Salute Developers / Sber, MIT License (see upstream repository).
 
 transcribe-rs 0.3.12 — https://github.com/cjpais/transcribe-rs (MIT License)

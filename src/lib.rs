@@ -1,39 +1,34 @@
 //! Shared speech pipeline for Windows, Linux and macOS.
 //!
-//! Recognition uses GigaAM v3 (int8 ONNX, e2e CTC with punctuation) loaded from
-//! an external `models/` directory. The embedded Silero VAD model trims silence
-//! before and after each phrase. If the GigaAM files are missing, they are
-//! downloaded automatically from Hugging Face on first launch.
+//! Recognition uses the embedded GigaAM v3 (int8 ONNX, e2e CTC with punctuation)
+//! model, unpacked once into the application data directory. The embedded
+//! Silero VAD model trims silence before and after each phrase.
 use flate2::read::GzDecoder;
 use std::{
-    fs::File,
-    io::{BufWriter, Read, Write},
+    io::Read,
     path::{Path, PathBuf},
     sync::{
         Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
 };
 use tinyasr::{Vad, VadState};
 use transcribe_rs::{SpeechModel, TranscribeOptions, onnx::Quantization, onnx::gigaam::GigaAMModel};
 
-pub const LANG: [&str; 3] = ["ru", "en", "uk"];
+pub const LANG: &str = "ru";
 pub const RATE: usize = 16_000;
 pub const LIMIT: usize = RATE * 300;
 pub const MODEL_FILE: &str = "model.int8.onnx";
 pub const VOCAB_FILE: &str = "vocab.txt";
-const MODEL_URL: &str =
-    "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx";
-const VOCAB_URL: &str =
-    "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt";
+const EMBEDDED_MODEL: &[u8] = include_bytes!("../models/gigaam-v3/model.int8.onnx");
+const EMBEDDED_VOCAB: &[u8] = include_bytes!("../models/gigaam-v3/vocab.txt");
 const VAD_CHUNK: usize = 512;
 const VAD_THRESHOLD: f32 = 0.35;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ModelStatus {
     NotReady,
-    Downloading { received: u64, total: Option<u64> },
+    Preparing,
     Ready(PathBuf),
     Failed(String),
 }
@@ -48,18 +43,6 @@ fn status_cell() -> &'static Mutex<ModelStatus> {
 
 fn set_status(status: ModelStatus) {
     *status_cell().lock().unwrap_or_else(|e| e.into_inner()) = status;
-}
-
-/// Current model state for UI notifications.
-pub fn model_status() -> ModelStatus {
-    let current = status_cell().lock().unwrap_or_else(|e| e.into_inner()).clone();
-    match current {
-        ModelStatus::NotReady => match locate_model_dir() {
-            Some(dir) => ModelStatus::Ready(dir),
-            None => ModelStatus::NotReady,
-        },
-        other => other,
-    }
 }
 
 fn data_models_dir() -> PathBuf {
@@ -92,48 +75,41 @@ fn data_models_dir() -> PathBuf {
     PathBuf::from("models")
 }
 
-/// Directories checked for `model.int8.onnx` + `vocab.txt`.
-pub fn model_dirs() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    if let Some(custom) = std::env::var_os("SKVOZA_MODELS_DIR") {
-        dirs.push(PathBuf::from(custom));
-    }
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(parent) = exe.parent()
-    {
-        dirs.push(parent.join("models"));
-        dirs.push(parent.join("models").join("gigaam-v3"));
-    }
-    let data = data_models_dir();
-    dirs.push(data.join("gigaam-v3"));
-    dirs.push(data);
-    dirs.sort();
-    dirs.dedup();
-    // Keep the env override and the executable-local folders first.
-    if let Some(custom) = std::env::var_os("SKVOZA_MODELS_DIR") {
-        let custom = PathBuf::from(custom);
-        if let Some(pos) = dirs.iter().position(|p| *p == custom) {
-            let path = dirs.remove(pos);
-            dirs.insert(0, path);
-        }
-    }
-    dirs
+fn model_dir() -> PathBuf {
+    data_models_dir().join("gigaam-v3")
 }
 
-fn download_dir() -> PathBuf {
-    if let Some(custom) = std::env::var_os("SKVOZA_MODELS_DIR") {
-        return PathBuf::from(custom);
-    }
-    data_models_dir()
+fn file_matches(path: &Path, bytes: &[u8]) -> bool {
+    std::fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() == bytes.len() as u64)
+        .unwrap_or(false)
 }
 
 fn complete(dir: &Path) -> bool {
-    dir.join(MODEL_FILE).is_file() && dir.join(VOCAB_FILE).is_file()
+    file_matches(&dir.join(MODEL_FILE), EMBEDDED_MODEL)
+        && file_matches(&dir.join(VOCAB_FILE), EMBEDDED_VOCAB)
 }
 
-/// Returns the directory containing the GigaAM v3 int8 files, if present.
+/// Current model state for UI notifications.
+pub fn model_status() -> ModelStatus {
+    let current = status_cell().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    match current {
+        ModelStatus::NotReady => {
+            let dir = model_dir();
+            if complete(&dir) {
+                ModelStatus::Ready(dir)
+            } else {
+                ModelStatus::NotReady
+            }
+        }
+        other => other,
+    }
+}
+
+/// Returns the directory containing the unpacked GigaAM v3 int8 files, if present.
 pub fn locate_model_dir() -> Option<PathBuf> {
-    model_dirs().into_iter().find(|dir| complete(dir))
+    let dir = model_dir();
+    complete(&dir).then_some(dir)
 }
 
 fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
@@ -150,104 +126,43 @@ fn append_part(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn download_file(agent: &ureq::Agent, url: &str, dest: &Path) -> Result<(), String> {
-    let response = agent
-        .get(url)
-        .call()
-        .map_err(|e| format!("{e}"))?;
-    let total = response
-        .header("Content-Length")
-        .and_then(|v| v.parse::<u64>().ok());
-    let tmp = append_part(dest);
-    let mut file = BufWriter::new(
-        File::create(&tmp).map_err(|e| format!("не удалось создать {}: {e}", tmp.display()))?,
-    );
-    let mut reader = response.into_reader();
-    let mut buf = vec![0u8; 1024 * 1024];
-    let mut received = 0u64;
-    let mut reported = 0u64;
-    set_status(ModelStatus::Downloading { received: 0, total });
-    loop {
-        let n = reader
-            .read(&mut buf)
-            .map_err(|e| format!("ошибка загрузки модели: {e}"))?;
-        if n == 0 {
-            break;
-        }
-        file.write_all(&buf[..n])
-            .map_err(|e| format!("не удалось записать модель: {e}"))?;
-        received += n as u64;
-        if received - reported >= 1024 * 1024 {
-            reported = received;
-            set_status(ModelStatus::Downloading { received, total });
-        }
+fn write_embedded(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if file_matches(path, bytes) {
+        return Ok(());
     }
-    file.flush()
-        .map_err(|e| format!("не удалось сохранить модель: {e}"))?;
-    drop(file);
-    std::fs::rename(&tmp, dest)
+    let tmp = append_part(path);
+    std::fs::write(&tmp, bytes)
+        .map_err(|e| format!("не удалось записать {}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path)
         .map_err(|e| format!("не удалось переименовать {}: {e}", tmp.display()))?;
     Ok(())
 }
 
-fn download_with_retry(agent: &ureq::Agent, url: &str, dest: &Path) -> Result<(), String> {
-    let mut last = String::new();
-    for attempt in 0..3 {
-        if attempt > 0 {
-            std::thread::sleep(Duration::from_secs(2));
-        }
-        match download_file(agent, url, dest) {
-            Ok(()) => return Ok(()),
-            Err(e) => {
-                let _ = std::fs::remove_file(append_part(dest));
-                last = e;
-            }
-        }
-    }
-    Err(last)
-}
-
-/// Finds or downloads the GigaAM v3 int8 ONNX model + vocabulary.
+/// Unpacks the embedded GigaAM v3 int8 ONNX model + vocabulary once into the
+/// application data directory (rewriting files whose size does not match).
 pub fn ensure_model() -> Result<PathBuf, String> {
     let _guard = PREPARE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(dir) = locate_model_dir() {
+    let dir = model_dir();
+    if complete(&dir) {
         set_status(ModelStatus::Ready(dir.clone()));
         return Ok(dir);
     }
-    let dir = download_dir();
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("не удалось создать папку моделей {}: {e}", dir.display()))?;
-    let agent = ureq::AgentBuilder::new()
-        .user_agent(concat!("skvoza-voice-clean/", env!("CARGO_PKG_VERSION")))
-        .timeout_connect(Duration::from_secs(30))
-        .timeout_read(Duration::from_secs(60))
-        .build();
-    set_status(ModelStatus::Downloading {
-        received: 0,
-        total: None,
-    });
-    let result: Result<PathBuf, String> = (|| {
-        let vocab = dir.join(VOCAB_FILE);
-        if !vocab.is_file() {
-            download_with_retry(&agent, VOCAB_URL, &vocab)
-                .map_err(|e| format!("Не удалось скачать словарь GigaAM v3: {e}"))?;
+    set_status(ModelStatus::Preparing);
+    let result = (|| {
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| format!("не удалось создать папку моделей {}: {e}", dir.display()))?;
+        write_embedded(&dir.join(VOCAB_FILE), EMBEDDED_VOCAB)?;
+        write_embedded(&dir.join(MODEL_FILE), EMBEDDED_MODEL)?;
+        if complete(&dir) {
+            Ok(dir.clone())
+        } else {
+            Err("Не удалось распаковать модель GigaAM v3".to_string())
         }
-        let model = dir.join(MODEL_FILE);
-        if !model.is_file() {
-            download_with_retry(&agent, MODEL_URL, &model)
-                .map_err(|e| format!("Не удалось скачать модель GigaAM v3: {e}"))?;
-        }
-        Ok(dir.clone())
     })();
     match result {
-        Ok(dir) if complete(&dir) => {
+        Ok(dir) => {
             set_status(ModelStatus::Ready(dir.clone()));
             Ok(dir)
-        }
-        Ok(_) => {
-            let e = "Файлы модели GigaAM v3 загружены не полностью".to_string();
-            set_status(ModelStatus::Failed(e.clone()));
-            Err(e)
         }
         Err(e) => {
             set_status(ModelStatus::Failed(e.clone()));
@@ -256,17 +171,17 @@ pub fn ensure_model() -> Result<PathBuf, String> {
     }
 }
 
-/// Starts the first-launch model download once in the background.
+/// Starts unpacking the embedded model once in the background.
 pub fn start_model_prepare() -> bool {
-    if let Some(dir) = locate_model_dir() {
-        set_status(ModelStatus::Ready(dir));
+    if complete(&model_dir()) {
+        set_status(ModelStatus::Ready(model_dir()));
         return false;
     }
     if PREPARE_STARTED.swap(true, Ordering::AcqRel) {
         return false;
     }
     let spawned = std::thread::Builder::new()
-        .name("model-download".into())
+        .name("model-unpack".into())
         .spawn(|| {
             let _ = ensure_model();
         })
@@ -353,10 +268,7 @@ pub struct Speech {
 }
 
 impl Speech {
-    pub fn new(lang: usize) -> Result<Self, String> {
-        if lang >= LANG.len() {
-            return Err("Язык не поддерживается".into());
-        }
+    pub fn new(_lang: usize) -> Result<Self, String> {
         Ok(Self {
             samples: Vec::with_capacity(RATE * 10),
         })
@@ -457,9 +369,9 @@ impl Convert {
     }
 }
 
-pub fn transcribe(data: &[f32], rate: u32, lang: usize) -> Result<String, String> {
+pub fn transcribe(data: &[f32], rate: u32, _lang: usize) -> Result<String, String> {
     let mut cv = Convert::new(rate)?;
-    let mut speech = Speech::new(lang)?;
+    let mut speech = Speech::new(0)?;
     for slice in data.chunks(4096) {
         speech.push(&cv.push(slice));
     }
@@ -471,11 +383,12 @@ pub fn transcribe(data: &[f32], rate: u32, lang: usize) -> Result<String, String
 mod tests {
     use super::*;
     #[test]
-    fn silence_and_languages() {
-        for i in 0..LANG.len() {
+    fn silence_and_fixed_russian_language() {
+        for i in 0..=3 {
             assert_eq!(transcribe(&vec![0.; RATE], 16000, i).unwrap(), "");
         }
-        assert!(Speech::new(3).is_err());
+        assert!(Speech::new(3).is_ok());
+        assert_eq!(LANG, "ru");
     }
     #[test]
     fn audio_packet_boundaries() {

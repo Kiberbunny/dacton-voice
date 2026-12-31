@@ -472,9 +472,7 @@ fn action(s: &[u8]) -> Option<Action> {
         b"--f9" => Some(Action::Key(preset(2))),
         b"--cancel" => Some(Action::Cancel),
         b"--quit" => Some(Action::Quit),
-        b"--ru" => Some(Action::Language(0)),
-        b"--en" => Some(Action::Language(1)),
-        b"--uk" => Some(Action::Language(2)),
+        b"--ru" | b"--en" | b"--uk" => Some(Action::Noop),
         _ => None,
     }
 }
@@ -532,7 +530,7 @@ impl ksni::Tray for Tray {
     }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         fn build(rows: &[Menu]) -> Vec<ksni::MenuItem<Tray>> {
-            use ksni::menu::{CheckmarkItem, StandardItem, Submenu};
+            use ksni::menu::{CheckmarkItem, StandardItem};
             rows.iter()
                 .cloned()
                 .map(|r| match r {
@@ -540,12 +538,6 @@ impl ksni::Tray for Tray {
                     Menu::Note(label) => StandardItem {
                         label,
                         enabled: false,
-                        ..Default::default()
-                    }
-                    .into(),
-                    Menu::Group(label, children) => Submenu {
-                        label,
-                        submenu: build(&children),
                         ..Default::default()
                     }
                     .into(),
@@ -670,7 +662,7 @@ fn main_loop() -> Any<()> {
         {
             eprintln!("SKVOZA VOICE Clean (GigaAM v3) · Wayland — {e}");
             app.prefs.close();
-            notify("Не удалось открыть настройки. Язык можно поменять в меню значка.");
+            notify("Не удалось открыть настройки.");
         }
         if !app.prefs.open {
             native = None;

@@ -325,14 +325,6 @@ impl Mac {
                     }
                     item
                 },
-                Menu::Group(label, children) => {
-                    let item = NSMenuItem::new(self.mtm);
-                    item.setTitle(&NSString::from_str(label));
-                    let sub = self.build_menu(children);
-                    sub.setTitle(&NSString::from_str(label));
-                    item.setSubmenu(Some(&sub));
-                    item
-                }
                 Menu::Note(label) => {
                     let item = NSMenuItem::new(self.mtm);
                     item.setTitle(&NSString::from_str(label));

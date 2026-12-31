@@ -122,7 +122,7 @@ pub struct Recording {
     stop: Arc<AtomicU8>,
 }
 impl Recording {
-    pub fn spawn(lang: usize, source: String) -> Result<Self, String> {
+    pub fn spawn(source: String) -> Result<Self, String> {
         let (tx, rx) = mpsc::channel();
         let stop = Arc::new(AtomicU8::new(0));
         let flag = stop.clone();
@@ -130,7 +130,7 @@ impl Recording {
             .name("dictation".into())
             .stack_size(12 * 1024 * 1024)
             .spawn(move || {
-                let result = std::panic::catch_unwind(|| listen(lang, &source, &flag, &tx))
+                let result = std::panic::catch_unwind(|| listen(&source, &flag, &tx))
                     .unwrap_or_else(|_| Err("Ошибка распознавания".into()));
                 let _ = tx.send(Event::Complete(result));
             })
@@ -149,7 +149,6 @@ impl Drop for Recording {
 type Packet = Result<Vec<f32>, String>;
 
 fn listen(
-    lang: usize,
     source: &str,
     flag: &AtomicU8,
     tx: &mpsc::Sender<Event>,
@@ -189,7 +188,7 @@ fn listen(
         };
     let mut cv = Convert::new(rate)?;
     let _ = tx.send(Event::Ready);
-    let mut speech = Speech::new(lang)?;
+    let mut speech = Speech::new(0)?;
     let mut last_packet = Instant::now();
     let mut n = 0;
     let mut buf = Vec::new();

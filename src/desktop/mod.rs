@@ -42,7 +42,7 @@ enum Action {
     Login(bool),
     Accent(u32),
     CustomColor,
-    Language(usize),
+    Noop,
     Live(bool),
     CopyPrompt(bool),
     Copy,
@@ -129,15 +129,15 @@ fn prefs_path() -> Option<PathBuf> {
     Some(dir.join("SKVOZA VOICE").join("settings"))
 }
 
-fn settings(s: &str) -> (usize, usize, bool) {
+fn settings(s: &str) -> (usize, bool) {
     let mut it = s.split_ascii_whitespace();
-    let mut next = || {
-        it.next()
-            .and_then(|v| v.parse::<usize>().ok())
-            .filter(|v| *v < 3)
-            .unwrap_or(0)
-    };
-    (next(), next(), it.next() == Some("1"))
+    let _old_lang = it.next();
+    let legacy = it
+        .next()
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|v| *v < 3)
+        .unwrap_or(0);
+    (legacy, it.next() == Some("1"))
 }
 
 fn option<'a>(data: &'a str, name: &str) -> Option<&'a str> {
@@ -203,7 +203,6 @@ struct App {
     meter: ui::Meter,
     prefs: preferences::Panel,
     mode: Mode,
-    lang: usize,
     key: Chord,
     accent: u32,
     login: bool,
@@ -244,7 +243,7 @@ impl App {
             .as_deref()
             .map(load_settings)
             .unwrap_or_default();
-        let (lang, legacy, live) = settings(data.lines().next().unwrap_or_default());
+        let (legacy, live) = settings(data.lines().next().unwrap_or_default());
         let wayland = os.wayland();
         let key = custom_key(&data).unwrap_or_else(|| preset(legacy));
         let bound = !wayland && os.bind(key);
@@ -258,7 +257,6 @@ impl App {
             meter: ui::Meter::new(t),
             prefs: Default::default(),
             mode: Mode::Hidden,
-            lang,
             key,
             accent: read_accent(&data),
             source: read_source(&data),
@@ -342,8 +340,8 @@ impl App {
             .map(|(x, y)| format!(" {x} {y}"))
             .unwrap_or_default();
         let mut data = format!(
-            "{} {} {}{}\nchord {} {}\naccent {:06X}\n",
-            self.lang, legacy, self.live as u8, xy, self.key.mods, self.key.key, self.accent
+            "0 {} {}{}\nchord {} {}\naccent {:06X}\n",
+            legacy, self.live as u8, xy, self.key.mods, self.key.key, self.accent
         );
         data.push_str(if self.copy_prompt {
             "copy_prompt 1\n"
@@ -517,7 +515,7 @@ impl App {
                         return;
                     }
                 }
-                match Recording::spawn(self.lang, self.source.id.clone()) {
+                match Recording::spawn(self.source.id.clone()) {
                     Ok(r) => {
                         self.recording = Some(r);
                         self.mode(Mode::Opening);
@@ -541,10 +539,6 @@ impl App {
                     Ok(()) => self.copied(),
                     Err(e) => self.message(e, false),
                 }
-            }
-            Language(k) if k < 3 && !self.mode.active() => {
-                self.lang = k;
-                self.save();
             }
             Microphones if !self.mode.active() => {
                 if self.prefs.open_mics(&self.sources, &self.source.id) {
@@ -677,27 +671,15 @@ impl App {
     fn poll_model(&mut self) {
         use skvoza_voice_clean::{ModelStatus, model_status};
         let notice = match model_status() {
-            ModelStatus::NotReady => {
-                Some("Модель GigaAM v3 не найдена. Загрузка начнётся автоматически.".to_string())
-            }
-            ModelStatus::Downloading { received, total } => Some(match total {
-                Some(total) if total > 0 => format!(
-                    "Загрузка модели GigaAM v3… {}%",
-                    (received.min(total) * 100 / total)
-                ),
-                _ => format!(
-                    "Загрузка модели GigaAM v3… {} МБ",
-                    received / (1024 * 1024)
-                ),
-            }),
+            ModelStatus::NotReady => Some("Подготовка модели GigaAM v3…".to_string()),
+            ModelStatus::Preparing => Some("Подготовка модели GigaAM v3…".to_string()),
             ModelStatus::Ready(_) => None,
-            ModelStatus::Failed(e) => Some(format!("Модель GigaAM v3 не загружена: {e}")),
+            ModelStatus::Failed(e) => Some(format!("Модель GigaAM v3 не распакована: {e}")),
         };
         let is_model = |s: &str| {
             s.is_empty()
-                || s.starts_with("Загрузка модели GigaAM")
+                || s.starts_with("Подготовка модели GigaAM")
                 || s.starts_with("Модель GigaAM")
-                || s.starts_with("Не удалось скачать")
         };
         match notice {
             Some(text) => {
@@ -708,9 +690,8 @@ impl App {
             }
             None => {
                 if !self.status.is_empty()
-                    && (self.status.starts_with("Загрузка модели GigaAM")
-                        || self.status.starts_with("Модель GigaAM")
-                        || self.status.starts_with("Не удалось скачать"))
+                    && (self.status.starts_with("Подготовка модели GigaAM")
+                        || self.status.starts_with("Модель GigaAM"))
                 {
                     self.status.clear();
                     self.dirty = true;
@@ -1177,18 +1158,17 @@ mod tests {
     fn menu_and_default_settings() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
-        assert!(!a.live && a.lang == 0 && a.key == preset(0) && a.mode == Mode::Hidden);
+        assert!(!a.live && a.key == preset(0) && a.mode == Mode::Hidden);
         assert!(matches!(
             a.menu().first(),
             Some(Menu::Item(_, Action::Settings, _))
         ));
-        a.act(Action::Language(1), &mut os);
         a.act(Action::Key(preset(2)), &mut os);
         a.act(Action::Live(true), &mut os);
-        assert!(a.lang == 1 && a.key == preset(2) && a.live);
+        assert!(a.key == preset(2) && a.live);
         a.mode(Mode::Live);
-        a.act(Action::Language(0), &mut os);
-        assert_eq!(a.lang, 1);
+        a.act(Action::Noop, &mut os);
+        assert!(a.live);
     }
     #[test]
     fn position_settings() {
@@ -1243,9 +1223,10 @@ mod tests {
     }
     #[test]
     fn invalid_settings() {
-        assert_eq!(settings("2 999"), (2, 0, false));
-        assert_eq!(settings("-1 ?"), (0, 0, false));
-        assert_eq!(settings("1 2 0"), (1, 2, false));
-        assert_eq!(settings("1 2 1"), (1, 2, true));
+        assert_eq!(settings("2 999"), (0, false));
+        assert_eq!(settings("-1 ?"), (0, false));
+        assert_eq!(settings("1 2 0"), (2, false));
+        assert_eq!(settings("1 2 1"), (2, true));
+        assert_eq!(settings(""), (0, false));
     }
 }

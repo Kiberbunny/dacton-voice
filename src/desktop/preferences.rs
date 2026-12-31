@@ -3,7 +3,6 @@
 use super::{
     Action, App, Chord, Mode,
     audio::Source,
-    menu::LANGS,
     ui::{Canvas, paint},
 };
 use ab_glyph::{Font, FontRef, ScaleFont, VariableFont, point};
@@ -167,9 +166,6 @@ pub fn height(a: &App) -> u32 {
             0
         }
 }
-fn language(i: usize) -> Area {
-    [32. + 138. * i as f32, 203., 136., 38.]
-}
 fn controls(a: &App) -> Vec<(Action, Area)> {
     use Action::*;
     let mut list = vec![(Microphones, INPUT)];
@@ -190,9 +186,6 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
         }
         list.push((Dismiss, [428., 8., 40., 38.]));
         return list;
-    }
-    for i in 0..3 {
-        list.push((Language(i), language(i)));
     }
     list.push((Capture, HOTKEY));
     if !a.wayland {
@@ -435,7 +428,6 @@ pub fn input(a: &mut App, event: Input, x: f32, y: f32) -> Option<Action> {
             let cycle = |idx: usize, n: usize| (idx as isize + dir).rem_euclid(n as isize) as usize;
             if matches!(event, Left | Right) {
                 let target = match focused.map(|i| choices[i].0) {
-                    Some(Action::Language(i)) => Some(Action::Language(cycle(i, 3))),
                     Some(Action::Accent(v)) => PALETTE
                         .iter()
                         .position(|&c| c == v)
@@ -457,9 +449,7 @@ pub fn input(a: &mut App, event: Input, x: f32, y: f32) -> Option<Action> {
             } else {
                 MINT
             };
-            while matches!(choices[k].0,Action::Accent(c) if c!=active)
-                || matches!(choices[k].0,Action::Language(i) if i!=a.lang)
-            {
+            while matches!(choices[k].0,Action::Accent(c) if c!=active) {
                 k = cycle(k, choices.len());
             }
             p.focus = Some(choices[k].0);
@@ -610,29 +600,6 @@ impl Art {
                 0x202327
             },
         );
-    }
-    fn choice(&mut self, a: &App, act: Action, r: Area, label: &str, on: bool) {
-        let over = a.prefs.over == Some(act);
-        let focused = a.prefs.focus == Some(act);
-        self.glow(r, 6., focused, FOCUS);
-        let mut area = r;
-        let color = if on {
-            let tint = a.tint();
-            self.cv
-                .rect(r, 6., mix(PAPER, tint, if over { 0.20 } else { 0.14 }));
-            let x = r[0] + (r[2] - self.text_width(label, 14., 1) - 19.) / 2.;
-            let y = r[1] + r[3] * 0.5;
-            self.cv
-                .line(&[(x, y), (x + 3.5, y + 3.5), (x + 10., y - 3.5)], 1.8, tint);
-            area[0] += 9.5;
-            tint
-        } else {
-            if over || focused {
-                self.cv.rect(r, 6., 0x303338);
-            }
-            if over { INK } else { SECONDARY }
-        };
-        self.center(label, area, 14., 1, color);
     }
     fn switch(&mut self, a: &App, act: Action, on: bool, y: f32) {
         let hover = a.prefs.over.is_some_and(|v| same(v, act));
@@ -795,11 +762,8 @@ impl Art {
     fn body(&mut self, a: &App) {
         let tint = a.tint();
         self.mic_selector(a);
-        self.text("Язык речи", 28., 182., 15., 1, INK);
-        self.cv.rect([28., 199., 420., 46.], 9., 0x101215);
-        for (i, name) in LANGS.iter().enumerate() {
-            self.choice(a, Action::Language(i), language(i), name, i == a.lang);
-        }
+        self.cv.rect([28., 182., 420., 56.], 9., 0x101215);
+        self.text("Язык: Русский (GigaAM v3)", 44., 215., 14., 1, INK);
         self.text("Горячие клавиши", 28., 271., 15., 1, INK);
         let capturing = a.prefs.capturing();
         self.text(
@@ -1030,16 +994,8 @@ mod tests {
         a.act(Action::Settings, &mut os);
         assert!(a.prefs.open);
         assert_eq!(input(&mut a, Input::Down, 214., 221.), None);
-        assert_eq!(
-            input(&mut a, Input::Up, 215., 221.),
-            Some(Action::Language(1))
-        );
+        assert_eq!(input(&mut a, Input::Up, 215., 221.), None);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
-        assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
-        assert_eq!(
-            input(&mut a, Input::Right, 0., 0.),
-            Some(Action::Language(1))
-        );
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         assert_eq!(input(&mut a, Input::Activate, 0., 0.), None);
         assert!(a.prefs.capturing());
@@ -1183,7 +1139,6 @@ mod tests {
         a.accent = PALETTE[3];
         a.login = true;
         a.copy_prompt = true;
-        a.lang = 2;
         a.last_text = "sample".into();
         a.prefs.focus = Some(Action::Capture);
         render(&a, 1.).save_png(path.join("changed.png")).unwrap();

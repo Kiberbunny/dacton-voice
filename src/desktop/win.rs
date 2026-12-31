@@ -255,10 +255,6 @@ impl Win {
                                 };
                                 AppendMenuW(menu, flags, actions.len(), wide(&label).as_ptr());
                             }
-                            Menu::Group(label, children) => {
-                                let sub = populate(children, actions);
-                                AppendMenuW(menu, MF_POPUP, sub as usize, wide(&label).as_ptr());
-                            }
                             Menu::Note(label) => {
                                 AppendMenuW(menu, MF_GRAYED, 0, wide(&label).as_ptr());
                             }

@@ -1,11 +1,8 @@
 //! One set of settings, projected to the system menu on each platform.
 use super::{Action, App};
-pub const LANGS: [&str; 3] = ["Русский", "English", "Українська"];
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Menu {
     Item(String, Action, Option<bool>),
-    Group(String, Vec<Menu>),
     Note(String),
     Rule,
 }
@@ -30,14 +27,7 @@ impl App {
         }
         // Keep the full set of actions accessible to menu-only shells.
         if self.wayland {
-            rows.push(Group(
-                format!("Язык речи · {}", LANGS[self.lang]),
-                LANGS
-                    .iter()
-                    .enumerate()
-                    .map(|(i, name)| Item(name.to_string(), Language(i), Some(self.lang == i)))
-                    .collect(),
-            ));
+            rows.push(Note("Язык: Русский (GigaAM v3)".into()));
             rows.push(Note(
                 self.portal_label
                     .as_deref()

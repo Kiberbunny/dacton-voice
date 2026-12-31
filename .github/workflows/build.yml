@@ -18,6 +18,27 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+      - name: Cache GigaAM v3 model
+        uses: actions/cache@v4
+        with:
+          path: models/gigaam-v3
+          key: gigaam-v3-int8-v3-e2e-ctc
+      - name: Download GigaAM v3 model
+        shell: bash
+        run: |
+          mkdir -p models/gigaam-v3
+          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
+              -o models/gigaam-v3/vocab.txt.part
+            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+          fi
+          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
+              -o models/gigaam-v3/model.int8.onnx.part
+            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+          fi
       - name: Build
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
       - name: Stage artifact
@@ -40,6 +61,27 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-pc-windows-msvc
+      - name: Cache GigaAM v3 model
+        uses: actions/cache@v4
+        with:
+          path: models/gigaam-v3
+          key: gigaam-v3-int8-v3-e2e-ctc
+      - name: Download GigaAM v3 model
+        shell: bash
+        run: |
+          mkdir -p models/gigaam-v3
+          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
+              -o models/gigaam-v3/vocab.txt.part
+            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+          fi
+          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
+              -o models/gigaam-v3/model.int8.onnx.part
+            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+          fi
       - name: Build
         run: cargo build --release --locked --target aarch64-pc-windows-msvc
       - name: Stage artifact
@@ -75,6 +117,27 @@ jobs:
           esac
           curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
           chmod +x /tmp/appimagetool
+      - name: Cache GigaAM v3 model
+        uses: actions/cache@v4
+        with:
+          path: models/gigaam-v3
+          key: gigaam-v3-int8-v3-e2e-ctc
+      - name: Download GigaAM v3 model
+        shell: bash
+        run: |
+          mkdir -p models/gigaam-v3
+          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
+              -o models/gigaam-v3/vocab.txt.part
+            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+          fi
+          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
+              -o models/gigaam-v3/model.int8.onnx.part
+            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+          fi
       - name: Build
         run: cargo build --release --locked
       - name: Build .deb
@@ -113,6 +176,27 @@ jobs:
           esac
           curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
           chmod +x /tmp/appimagetool
+      - name: Cache GigaAM v3 model
+        uses: actions/cache@v4
+        with:
+          path: models/gigaam-v3
+          key: gigaam-v3-int8-v3-e2e-ctc
+      - name: Download GigaAM v3 model
+        shell: bash
+        run: |
+          mkdir -p models/gigaam-v3
+          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
+              -o models/gigaam-v3/vocab.txt.part
+            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+          fi
+          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+            curl -fL --retry 5 --retry-delay 3 -A "skvoza-voice-clean-build" \
+              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
+              -o models/gigaam-v3/model.int8.onnx.part
+            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+          fi
       - name: Build
         run: cargo build --release --locked
       - name: Build .deb
