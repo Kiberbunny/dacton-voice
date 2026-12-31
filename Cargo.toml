@@ -3,7 +3,7 @@ name = "dacton-voice-gigaam"
 version = "0.5.3"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "Dacton Voice (GigaAM v3) — локальная офлайн-диктовка на GigaAM v3"
+description = "Dacton Voice (GigaAM v4) — локальная офлайн-диктовка на GigaAM v4"
 
 [dependencies]
 tinyasr = { path = "vendor/tinyasr" }
@@ -55,9 +55,9 @@ global-hotkey = "0.11"
 [package.metadata.deb]
 name = "dacton-voice-gigaam"
 maintainer = "Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>"
-copyright = "2026 Dacton Voice (GigaAM v3) contributors"
+copyright = "2026 Dacton Voice (GigaAM v4) contributors"
 license-file = ["LICENSE", "0"]
-extended-description = "Dacton Voice (GigaAM v3) — локальная офлайн-диктовка на вшитой модели GigaAM v3 int8 ONNX с VAD Silero."
+extended-description = "Dacton Voice (GigaAM v4) — локальная офлайн-диктовка на вшитой модели GigaAM v4 int8 ONNX с VAD Silero."
 section = "utils"
 priority = "optional"
 depends = "libasound2 | libasound2t64, libdbus-1-3, wl-clipboard, libnotify-bin"

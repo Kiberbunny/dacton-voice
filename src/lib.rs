@@ -1,6 +1,6 @@
 //! Shared speech pipeline for Windows, Linux and macOS.
 //!
-//! Recognition uses the embedded GigaAM v3 (int8 ONNX, e2e CTC with punctuation)
+//! Recognition uses the embedded GigaAM v4 (ctc-e2e, int8 ONNX with punctuation)
 //! model, unpacked once into the application data directory. The embedded
 //! Silero VAD model trims silence before and after each phrase.
 use flate2::read::GzDecoder;
@@ -15,13 +15,13 @@ use std::{
 use tinyasr::{Vad, VadState};
 use transcribe_rs::{SpeechModel, TranscribeOptions, onnx::Quantization, onnx::gigaam::GigaAMModel};
 
-pub const LANG: &str = "ru";
+pub const LANG: &str = "ru+en";
 pub const RATE: usize = 16_000;
 pub const LIMIT: usize = RATE * 300;
 pub const MODEL_FILE: &str = "model.int8.onnx";
 pub const VOCAB_FILE: &str = "vocab.txt";
-const EMBEDDED_MODEL: &[u8] = include_bytes!("../models/gigaam-v3/model.int8.onnx");
-const EMBEDDED_VOCAB: &[u8] = include_bytes!("../models/gigaam-v3/vocab.txt");
+const EMBEDDED_MODEL: &[u8] = include_bytes!("../models/gigaam-v4/model.int8.onnx");
+const EMBEDDED_VOCAB: &[u8] = include_bytes!("../models/gigaam-v4/vocab.txt");
 const VAD_CHUNK: usize = 512;
 const VAD_THRESHOLD: f32 = 0.35;
 
@@ -76,7 +76,7 @@ fn data_models_dir() -> PathBuf {
 }
 
 fn model_dir() -> PathBuf {
-    data_models_dir().join("gigaam-v3")
+    data_models_dir().join("gigaam-v4")
 }
 
 fn file_matches(path: &Path, bytes: &[u8]) -> bool {
@@ -106,7 +106,7 @@ pub fn model_status() -> ModelStatus {
     }
 }
 
-/// Returns the directory containing the unpacked GigaAM v3 int8 files, if present.
+/// Returns the directory containing the unpacked GigaAM v4 int8 files, if present.
 pub fn locate_model_dir() -> Option<PathBuf> {
     let dir = model_dir();
     complete(&dir).then_some(dir)
@@ -138,7 +138,7 @@ fn write_embedded(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// Unpacks the embedded GigaAM v3 int8 ONNX model + vocabulary once into the
+/// Unpacks the embedded GigaAM v4 int8 ONNX model + vocabulary once into the
 /// application data directory (rewriting files whose size does not match).
 pub fn ensure_model() -> Result<PathBuf, String> {
     let _guard = PREPARE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -156,7 +156,7 @@ pub fn ensure_model() -> Result<PathBuf, String> {
         if complete(&dir) {
             Ok(dir.clone())
         } else {
-            Err("Не удалось распаковать модель GigaAM v3".to_string())
+            Err("Не удалось распаковать модель GigaAM v4".to_string())
         }
     })();
     match result {
@@ -242,18 +242,38 @@ fn recognize(samples: &[f32]) -> Result<String, String> {
     let mut guard = engine.lock().unwrap_or_else(|e| e.into_inner());
     if guard.is_none() {
         let model = GigaAMModel::load(&dir, &Quantization::Int8)
-            .map_err(|e| format!("Не удалось загрузить GigaAM v3: {e}"))?;
+            .map_err(|e| format!("Не удалось загрузить GigaAM v4: {e}"))?;
         *guard = Some(model);
     }
     let model = guard.as_mut().expect("model loaded above");
     let result = model
         .transcribe_raw(samples, &TranscribeOptions::default())
-        .map_err(|e| format!("Ошибка распознавания GigaAM v3: {e}"))?;
+        .map_err(|e| format!("Ошибка распознавания GigaAM v4: {e}"))?;
     Ok(one_line(&result.text))
+}
+
+fn is_filler(word: &str) -> bool {
+    let core = word
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != '-')
+        .to_lowercase();
+    let compact = core.replace('-', "");
+    let chars: Vec<char> = compact.chars().collect();
+    if chars.is_empty() {
+        return false;
+    }
+    chars.iter().all(|&c| c == 'э')
+        || (chars.len() >= 2 && chars.iter().all(|&c| c == 'м'))
+        || (chars[0] == 'э' && chars[1..].iter().all(|&c| c == 'м'))
+        || (chars[0] == 'х' && chars[1..].iter().all(|&c| c == 'м'))
+        || matches!(
+            compact.as_str(),
+            "uh" | "uhh" | "uhhh" | "um" | "umm" | "ummm" | "hmm" | "hm" | "erm" | "er" | "ah" | "eh"
+        )
 }
 
 fn one_line(text: &str) -> String {
     text.split_whitespace()
+        .filter(|word| !is_filler(word))
         .collect::<Vec<_>>()
         .join(" ")
         .chars()
@@ -262,7 +282,7 @@ fn one_line(text: &str) -> String {
 }
 
 /// Batch dictation session: accumulate the whole phrase, trim silence with
-/// Silero VAD, recognize with GigaAM v3 and return the final text.
+/// Silero VAD, recognize with GigaAM v4 and return the final text.
 pub struct Speech {
     samples: Vec<f32>,
 }
@@ -279,7 +299,7 @@ impl Speech {
         ""
     }
 
-    /// GigaAM v3 runs in batch mode, so there is no incremental preview.
+    /// GigaAM v4 runs in batch mode, so there is no incremental preview.
     pub fn snapshot(&self) -> (String, String) {
         (String::new(), String::new())
     }
@@ -388,7 +408,7 @@ mod tests {
             assert_eq!(transcribe(&vec![0.; RATE], 16000, i).unwrap(), "");
         }
         assert!(Speech::new(3).is_ok());
-        assert_eq!(LANG, "ru");
+        assert_eq!(LANG, "ru+en");
     }
     #[test]
     fn audio_packet_boundaries() {
@@ -412,5 +432,47 @@ mod tests {
     fn single_line() {
         assert_eq!(one_line("  Привет!\nКак\tдела?\r\n"), "Привет! Как дела?");
         assert_eq!(one_line("\0тест\u{1b}"), "тест");
+        assert_eq!(
+            one_line("Э-э, привет! Эм, ну вот, um hello hmm."),
+            "привет! ну вот, hello"
+        );
+    }
+
+    fn wav_samples(bytes: &[u8]) -> Vec<f32> {
+        let wav = hound::WavReader::new(std::io::Cursor::new(bytes)).unwrap();
+        assert_eq!(wav.spec().sample_rate, RATE as u32);
+        assert_eq!(wav.spec().channels, 1);
+        wav.into_samples::<i16>()
+            .map(|s| s.unwrap() as f32 / 32768.)
+            .collect()
+    }
+
+    #[test]
+    fn gigaam_v4_loads_and_recognizes_russian_and_english() {
+        let dir = ensure_model().unwrap();
+        let mut model = GigaAMModel::load(&dir, &Quantization::Int8).unwrap();
+        let ru = wav_samples(include_bytes!("../tests/data/ru.wav"));
+        let en = wav_samples(include_bytes!("../tests/data/en.wav"));
+        let ru_text = one_line(
+            &model
+                .transcribe_raw(&ru, &TranscribeOptions::default())
+                .unwrap()
+                .text,
+        );
+        let en_text = one_line(
+            &model
+                .transcribe_raw(&en, &TranscribeOptions::default())
+                .unwrap()
+                .text,
+        );
+        assert!(
+            ru_text.to_lowercase().contains("проверка связи"),
+            "Russian text expected, got: {ru_text:?}"
+        );
+        assert!(
+            en_text.to_lowercase().contains("country")
+                && en_text.to_lowercase().contains("fellow americans"),
+            "English text expected, got: {en_text:?}"
+        );
     }
 }

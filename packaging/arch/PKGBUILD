@@ -2,7 +2,7 @@
 pkgname=dacton-voice-gigaam
 pkgver=0.5.3
 pkgrel=1
-pkgdesc="Dacton Voice (GigaAM v3) — локальная офлайн-диктовка"
+pkgdesc="Dacton Voice (GigaAM v4) — локальная офлайн-диктовка"
 arch=('x86_64' 'aarch64')
 url="https://github.com/Kiberbunny/dacton-voice"
 license=('GPL-3.0-or-later')

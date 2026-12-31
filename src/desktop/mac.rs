@@ -285,7 +285,7 @@ impl Mac {
                 img.setSize(NSSize::new(18., 18.));
                 img.setTemplate(true);
                 button.setImage(Some(&img));
-                button.setToolTip(Some(ns_string!("Dacton Voice (GigaAM v3)")));
+                button.setToolTip(Some(ns_string!("Dacton Voice (GigaAM v4)")));
             }
         }
         let manager = GlobalHotKeyManager::new().map_err(|e| e.to_string())?;

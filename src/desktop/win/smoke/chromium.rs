@@ -77,7 +77,7 @@ impl Fixture {
                 let helper = CreateWindowExW(
                     WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
                     w!("EDIT"),
-                    w!("Dacton Voice (GigaAM v3) test"),
+                    w!("Dacton Voice (GigaAM v4) test"),
                     WS_POPUP | WS_BORDER | WS_VISIBLE,
                     75,
                     120,

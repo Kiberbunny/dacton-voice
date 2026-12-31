@@ -1,10 +1,10 @@
-# Dacton Voice (GigaAM v3)
+# Dacton Voice (GigaAM v4)
 
 **English** · [Русский](README.md)
 
-Press **Ctrl + Shift + Space**, speak, then press the shortcut again. Dacton Voice (GigaAM v3) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's **GigaAM v3 (`int8` ONNX, e2e CTC)** model with punctuation, embedded directly into the executable and supporting Russian only. The embedded Silero VAD detector trims silence before and after the phrase.
+Press **Ctrl + Shift + Space**, speak, then press the shortcut again. Dacton Voice (GigaAM v4) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's bilingual **GigaAM v4 (`ctc-e2e`, `int8` ONNX)** model with punctuation, embedded directly into the executable and natively supporting Russian and English in one stream. The embedded Silero VAD detector trims silence before and after the phrase.
 
-> The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is **Russian-only**. The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The GigaAM v3 build installs separately (`dacton-voice-gigaam`) and can run alongside the TinyASR build. On first launch the model is unpacked into the app data folder; no internet connection is needed.
+> The `feat/gigaam-v4` branch uses Sber's **GigaAM v4** model and natively recognizes **Russian and English** in one stream. The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The GigaAM v4 build installs separately (`dacton-voice-gigaam`) and can run alongside the TinyASR build. On first launch the model is unpacked into the app data folder; no internet connection is needed.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
@@ -19,14 +19,14 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x dacton-voice-gigaam-v3-linux-*.AppImage`.
+On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x dacton-voice-gigaam-v4-linux-*.AppImage`.
 
 ## First dictation
 
-1. Open Dacton Voice (GigaAM v3). Settings appear on first launch and the embedded GigaAM v3 model is unpacked in the background into the app data folder. Choose your microphone and check the shortcut. The interface is in Russian.
+1. Open Dacton Voice (GigaAM v4). Settings appear on first launch and the embedded GigaAM v4 model is unpacked in the background into the app data folder. Choose your microphone and check the shortcut. The interface is in Russian.
 2. Close settings with **Esc** or the close button. The app stays in the system tray.
 3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
-4. Press the shortcut again or click the stop button. GigaAM v3 recognizes the whole phrase, adds punctuation and inserts the finished text. The app does not press Enter.
+4. Press the shortcut again or click the stop button. GigaAM v4 recognizes the whole phrase, adds punctuation and inserts the finished text. The app does not press Enter.
 
 Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `dacton-voice-gigaam --cancel`.
 
@@ -34,12 +34,12 @@ Drag the dots or level meter to move the indicator. The app remembers the positi
 
 Click the tray icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
 
-![Dacton Voice (GigaAM v3) settings](docs/panel.png)
+![Dacton Voice (GigaAM v4) settings](docs/panel.png)
 
 | Control | What it does |
 | --- | --- |
 | Микрофон | Follow the system input or pick a specific device. If a selected device is disconnected, reconnect it or switch back to the system input. |
-| Язык | Fixed to **Только русский (GigaAM v3)**. There is no language selector; the model recognizes Russian only. |
+| Язык | Fixed to **Русский + English (GigaAM v4)**. There is no language selector: the model natively recognizes both languages in one stream. |
 | Горячие клавиши | Click the shortcut and press a new combination. Esc cancels and Backspace restores the default. If registration fails, the old shortcut stays active. On Wayland, use the desktop shortcut dialog. |
 | Вводить по ходу речи | Off by default: batch mode recognizes and inserts the whole phrase after recording stops. |
 | Предлагать копирование | Show a copy prompt when automatic typing fails. Off by default, including after an update. Available on systems with a floating indicator. Click **Скопировать диктовку** to copy or × to dismiss. The prompt closes after copying or after 15 seconds. |
@@ -48,9 +48,9 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 
 ## Windows 10 and 11 · x64 and ARM64
 
-Run **dacton-voice-gigaam-v3-windows-x64.exe** (or the ARM64 build). Builds are available for x64 and ARM64. No installation or administrator privileges are required. `DirectML.dll` is embedded in the EXE and unpacked next to it on launch (or into `%LOCALAPPDATA%\Dacton Voice GigaAM\bin` if the executable folder is read-only). Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Run **dacton-voice-gigaam-v4-windows-x64.exe** (or the ARM64 build). Builds are available for x64 and ARM64. No installation or administrator privileges are required. `DirectML.dll` is embedded in the EXE and unpacked next to it on launch (or into `%LOCALAPPDATA%\Dacton Voice GigaAM\bin` if the executable folder is read-only). Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
-GigaAM v3 works in batch mode: after you stop recording, Silero VAD trims silence, the completed phrase is recognized and inserted as a whole. In compatible UI Automation fields, including Chromium editors, the app verifies the text before the caret before inserting it. A change of focus, a manual selection or a mismatch stops automatic replacement.
+GigaAM v4 works in batch mode: after you stop recording, Silero VAD trims silence, the completed phrase is recognized and inserted as a whole. The model adds punctuation, and a filler-word filter removes hesitation sounds such as «э-э», «эм», «мм», `uh`, `um` and `hmm`. In compatible UI Automation fields, including Chromium editors, the app verifies the text before the caret before inserting it. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
 To update, quit from the tray, replace the EXE and launch it again. Keep the same filename and location if you use launch at login.
 
@@ -59,7 +59,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 Install the `.deb` package on Ubuntu or Debian:
 
 ```sh
-sudo apt install ./dacton-voice-gigaam-v3-linux-*.deb
+sudo apt install ./dacton-voice-gigaam-v4-linux-*.deb
 ```
 
 For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
@@ -69,7 +69,7 @@ cd packaging/arch
 makepkg -si
 ```
 
-After installation, the app appears in the application menu as **Dacton Voice (GigaAM v3)** and can be launched with `dacton-voice-gigaam`. You can also extract an archive and run `./dacton-voice-gigaam`. For settings without a tray icon, run `dacton-voice-gigaam --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+After installation, the app appears in the application menu as **Dacton Voice (GigaAM v4)** and can be launched with `dacton-voice-gigaam`. You can also extract an archive and run `./dacton-voice-gigaam`. For settings without a tray icon, run `dacton-voice-gigaam --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
@@ -77,7 +77,7 @@ After installation, the app appears in the application menu as **Dacton Voice (G
 
 ## Privacy and text entry
 
-The microphone opens when you start recording. A session lasts up to about five minutes. The app keeps the latest transcript in memory for up to five minutes for the copy action. It does not archive recordings or transcripts on disk. The GigaAM v3 model is embedded into the executable and unpacked into the app data folder on first launch; the app uses no network. Your editor and clipboard manager may keep their own history.
+The microphone opens when you start recording. A session lasts up to about five minutes. The app keeps the latest transcript in memory for up to five minutes for the copy action. It does not archive recordings or transcripts on disk. The GigaAM v4 model is embedded into the executable and unpacked into the app data folder on first launch; the app uses no network. Your editor and clipboard manager may keep their own history.
 
 In compatible Windows fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
 
@@ -85,7 +85,7 @@ On Windows, the app gives the editor up to 1.2 seconds to reflect its last edit.
 
 ## Build and test
 
-Install stable Rust. On Windows, install the MSVC build tools and Windows SDK. The repository contains the embedded Silero VAD model. Before building, place GigaAM v3 (`int8` ONNX) files into `models/gigaam-v3/` (`model.int8.onnx` and `vocab.txt`); CI downloads them from `istupakov/gigaam-v3-onnx` with caching and embeds them via `include_bytes!`. On Linux install `build-essential`, `pkg-config`, `libasound2-dev`, `libdbus-1-dev`, `libx11-dev`, `libxtst-dev` and `libssl-dev`.
+Install stable Rust. On Windows, install the MSVC build tools and Windows SDK. The repository contains the embedded Silero VAD model. Before building, place GigaAM v4 (`int8` ONNX) files into `models/gigaam-v4/` (`model.int8.onnx` and `vocab.txt`); CI downloads them from `ai-babai/gigaam-v4-onnx` with caching and embeds them via `include_bytes!`. On Linux install `build-essential`, `pkg-config`, `libasound2-dev`, `libdbus-1-dev`, `libx11-dev`, `libxtst-dev` and `libssl-dev`.
 
 ```sh
 cargo build --release --locked
@@ -104,4 +104,4 @@ For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, inst
 
 ## License
 
-Dacton Voice (GigaAM v3) is released under [GPL-3.0-or-later](LICENSE). Speech recognition uses the **GigaAM v3 (`int8` ONNX, e2e CTC)** model from [istupakov/gigaam-v3-onnx](https://huggingface.co/istupakov/gigaam-v3-onnx), embedded into the executable. ONNX inference uses [transcribe-rs](https://github.com/cjpais/transcribe-rs) and ONNX Runtime. `silero_vad.onnx.gz` (Silero VAD) and the TinyASR VAD parser are embedded as well. See [third-party notices](THIRD-PARTY.txt).
+Dacton Voice (GigaAM v4) is released under [GPL-3.0-or-later](LICENSE). Speech recognition uses the **GigaAM v4 (`int8` ONNX, ctc-e2e)** model from [ai-babai/gigaam-v4-onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx), embedded into the executable. ONNX inference uses [transcribe-rs](https://github.com/cjpais/transcribe-rs) and ONNX Runtime. `silero_vad.onnx.gz` (Silero VAD) and the TinyASR VAD parser are embedded as well. See [third-party notices](THIRD-PARTY.txt).

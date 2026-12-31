@@ -571,7 +571,7 @@ impl Art {
         v
     }
     fn header(&mut self, a: &App) {
-        self.text("Dacton Voice (GigaAM v3)", 27., 36., 19., 2, INK);
+        self.text("Dacton Voice (GigaAM v4)", 27., 36., 19., 2, INK);
         self.cv.rect([28., 70., 420., 1.], 0., EDGE);
         self.link(a, Action::Dismiss, [432., 11., 32., 32.]);
         self.cv.line(&[(443., 22.), (453., 32.)], 1.6, SECONDARY);
@@ -763,7 +763,7 @@ impl Art {
         let tint = a.tint();
         self.mic_selector(a);
         self.cv.rect([28., 182., 420., 56.], 9., 0x101215);
-        self.text("Язык: Только русский (GigaAM v3)", 44., 215., 14., 1, INK);
+        self.text("Язык: Русский + English (GigaAM v4)", 44., 215., 14., 1, INK);
         self.text("Горячие клавиши", 28., 271., 15., 1, INK);
         let capturing = a.prefs.capturing();
         self.text(

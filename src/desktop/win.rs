@@ -30,7 +30,7 @@ pub fn alert(e: &str) {
         MessageBoxW(
             null_mut(),
             wide(e).as_ptr(),
-            w!("Dacton Voice (GigaAM v3)"),
+            w!("Dacton Voice (GigaAM v4)"),
             MB_ICONERROR,
         );
     }
@@ -228,8 +228,8 @@ impl Win {
         let tip = wide(
             &self
                 .reg
-                .map(|(_, k)| format!("Dacton Voice (GigaAM v3) · {}", k.label()))
-                .unwrap_or("Dacton Voice (GigaAM v3)".into()),
+                .map(|(_, k)| format!("Dacton Voice (GigaAM v4) · {}", k.label()))
+                .unwrap_or("Dacton Voice (GigaAM v4)".into()),
         );
         data.szTip[..tip.len()].copy_from_slice(&tip);
         unsafe {
@@ -465,7 +465,7 @@ pub fn run() -> Result<(), String> {
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
             WINDOW,
-            w!("Dacton Voice (GigaAM v3)"),
+            w!("Dacton Voice (GigaAM v4)"),
             WS_POPUP,
             0,
             0,

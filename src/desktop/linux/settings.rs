@@ -96,14 +96,14 @@ impl Window {
             id,
             AtomEnum::WM_NAME,
             AtomEnum::STRING,
-            b"Dacton Voice (GigaAM v3) - Settings",
+            b"Dacton Voice (GigaAM v4) - Settings",
         )?;
         c.change_property8(
             PropMode::REPLACE,
             id,
             atom(b"_NET_WM_NAME")?,
             utf8,
-            "Dacton Voice (GigaAM v3) — Настройки диктовки".as_bytes(),
+            "Dacton Voice (GigaAM v4) — Настройки диктовки".as_bytes(),
         )?;
         let mark = ui::icon(48, false);
         let mut icon = vec![48, 48];

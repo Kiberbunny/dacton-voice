@@ -51,12 +51,12 @@ fn main() {
     #[cfg(target_os = "windows")]
     prepare_directml();
     if let Err(e) = desktop::run() {
-        eprintln!("Dacton Voice (GigaAM v3) — {e}");
+        eprintln!("Dacton Voice (GigaAM v4) — {e}");
         #[cfg(windows)]
         desktop::alert(&e);
         #[cfg(target_os = "linux")]
         let _ = std::process::Command::new("notify-send")
-            .args(["Dacton Voice (GigaAM v3)", &e])
+            .args(["Dacton Voice (GigaAM v4)", &e])
             .status();
     }
 }

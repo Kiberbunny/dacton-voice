@@ -2,8 +2,8 @@ name: Build
 
 on:
   push:
-    branches: [main, feat/gigaam-v3]
-    tags: ['v*-gigaam']
+    branches: [main, feat/gigaam-v4]
+    tags: ['v*-gigaam-v4']
   workflow_dispatch:
 
 permissions:
@@ -18,26 +18,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
-      - name: Cache GigaAM v3 model
+      - name: Cache GigaAM v4 model
         uses: actions/cache@v4
         with:
-          path: models/gigaam-v3
-          key: gigaam-v3-int8-v3-e2e-ctc
-      - name: Download GigaAM v3 model
+          path: models/gigaam-v4
+          key: gigaam-v4-int8-v4-e2e-ctc
+      - name: Download GigaAM v4 model
         shell: bash
         run: |
-          mkdir -p models/gigaam-v3
-          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+          mkdir -p models/gigaam-v4
+          if [ ! -s models/gigaam-v4/vocab.txt ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
-              -o models/gigaam-v3/vocab.txt.part
-            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/vocab.txt" \
+              -o models/gigaam-v4/vocab.txt.part
+            mv models/gigaam-v4/vocab.txt.part models/gigaam-v4/vocab.txt
           fi
-          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+          if [ ! -s models/gigaam-v4/model.int8.onnx ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
-              -o models/gigaam-v3/model.int8.onnx.part
-            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/model.int8.onnx" \
+              -o models/gigaam-v4/model.int8.onnx.part
+            mv models/gigaam-v4/model.int8.onnx.part models/gigaam-v4/model.int8.onnx
           fi
       - name: Prepare embedded DirectML.dll
         shell: bash
@@ -64,10 +64,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/dacton-voice-gigaam.exe dist/dacton-voice-gigaam-v3-windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/dacton-voice-gigaam.exe dist/dacton-voice-gigaam-v4-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: dacton-voice-gigaam-v3-windows-x64
+          name: dacton-voice-gigaam-v4-windows-x64
           path: dist/*
           if-no-files-found: error
 
@@ -79,26 +79,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-pc-windows-msvc
-      - name: Cache GigaAM v3 model
+      - name: Cache GigaAM v4 model
         uses: actions/cache@v4
         with:
-          path: models/gigaam-v3
-          key: gigaam-v3-int8-v3-e2e-ctc
-      - name: Download GigaAM v3 model
+          path: models/gigaam-v4
+          key: gigaam-v4-int8-v4-e2e-ctc
+      - name: Download GigaAM v4 model
         shell: bash
         run: |
-          mkdir -p models/gigaam-v3
-          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+          mkdir -p models/gigaam-v4
+          if [ ! -s models/gigaam-v4/vocab.txt ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
-              -o models/gigaam-v3/vocab.txt.part
-            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/vocab.txt" \
+              -o models/gigaam-v4/vocab.txt.part
+            mv models/gigaam-v4/vocab.txt.part models/gigaam-v4/vocab.txt
           fi
-          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+          if [ ! -s models/gigaam-v4/model.int8.onnx ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
-              -o models/gigaam-v3/model.int8.onnx.part
-            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/model.int8.onnx" \
+              -o models/gigaam-v4/model.int8.onnx.part
+            mv models/gigaam-v4/model.int8.onnx.part models/gigaam-v4/model.int8.onnx
           fi
       - name: Prepare embedded DirectML.dll
         shell: bash
@@ -125,10 +125,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/dacton-voice-gigaam.exe dist/dacton-voice-gigaam-v3-windows-arm64.exe
+          cp target/aarch64-pc-windows-msvc/release/dacton-voice-gigaam.exe dist/dacton-voice-gigaam-v4-windows-arm64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: dacton-voice-gigaam-v3-windows-arm64
+          name: dacton-voice-gigaam-v4-windows-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -153,41 +153,41 @@ jobs:
           esac
           curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
           chmod +x /tmp/appimagetool
-      - name: Cache GigaAM v3 model
+      - name: Cache GigaAM v4 model
         uses: actions/cache@v4
         with:
-          path: models/gigaam-v3
-          key: gigaam-v3-int8-v3-e2e-ctc
-      - name: Download GigaAM v3 model
+          path: models/gigaam-v4
+          key: gigaam-v4-int8-v4-e2e-ctc
+      - name: Download GigaAM v4 model
         shell: bash
         run: |
-          mkdir -p models/gigaam-v3
-          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+          mkdir -p models/gigaam-v4
+          if [ ! -s models/gigaam-v4/vocab.txt ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
-              -o models/gigaam-v3/vocab.txt.part
-            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/vocab.txt" \
+              -o models/gigaam-v4/vocab.txt.part
+            mv models/gigaam-v4/vocab.txt.part models/gigaam-v4/vocab.txt
           fi
-          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+          if [ ! -s models/gigaam-v4/model.int8.onnx ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
-              -o models/gigaam-v3/model.int8.onnx.part
-            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/model.int8.onnx" \
+              -o models/gigaam-v4/model.int8.onnx.part
+            mv models/gigaam-v4/model.int8.onnx.part models/gigaam-v4/model.int8.onnx
           fi
       - name: Build
         run: cargo build --release --locked
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-x64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-x64
-          cp target/debian/*.deb dist/dacton-voice-gigaam-v3-linux-x64.deb
+          cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-x64
+          cp target/debian/*.deb dist/dacton-voice-gigaam-v4-linux-x64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: dacton-voice-gigaam-v3-linux-x64
+          name: dacton-voice-gigaam-v4-linux-x64
           path: dist/*
           if-no-files-found: error
 
@@ -212,41 +212,41 @@ jobs:
           esac
           curl -fsSL -o /tmp/appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${arch}.AppImage"
           chmod +x /tmp/appimagetool
-      - name: Cache GigaAM v3 model
+      - name: Cache GigaAM v4 model
         uses: actions/cache@v4
         with:
-          path: models/gigaam-v3
-          key: gigaam-v3-int8-v3-e2e-ctc
-      - name: Download GigaAM v3 model
+          path: models/gigaam-v4
+          key: gigaam-v4-int8-v4-e2e-ctc
+      - name: Download GigaAM v4 model
         shell: bash
         run: |
-          mkdir -p models/gigaam-v3
-          if [ ! -s models/gigaam-v3/vocab.txt ]; then
+          mkdir -p models/gigaam-v4
+          if [ ! -s models/gigaam-v4/vocab.txt ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt" \
-              -o models/gigaam-v3/vocab.txt.part
-            mv models/gigaam-v3/vocab.txt.part models/gigaam-v3/vocab.txt
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/vocab.txt" \
+              -o models/gigaam-v4/vocab.txt.part
+            mv models/gigaam-v4/vocab.txt.part models/gigaam-v4/vocab.txt
           fi
-          if [ ! -s models/gigaam-v3/model.int8.onnx ]; then
+          if [ ! -s models/gigaam-v4/model.int8.onnx ]; then
             curl -fL --retry 5 --retry-delay 3 -A "dacton-voice-build" \
-              "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx" \
-              -o models/gigaam-v3/model.int8.onnx.part
-            mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
+              "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/main/ctc-e2e/model.int8.onnx" \
+              -o models/gigaam-v4/model.int8.onnx.part
+            mv models/gigaam-v4/model.int8.onnx.part models/gigaam-v4/model.int8.onnx
           fi
       - name: Build
         run: cargo build --release --locked
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-arm64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-arm64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v3-linux-arm64
-          cp target/debian/*.deb dist/dacton-voice-gigaam-v3-linux-arm64.deb
+          cp target/release/dacton-voice-gigaam dist/dacton-voice-gigaam-v4-linux-arm64
+          cp target/debian/*.deb dist/dacton-voice-gigaam-v4-linux-arm64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: dacton-voice-gigaam-v3-linux-arm64
+          name: dacton-voice-gigaam-v4-linux-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -257,7 +257,7 @@ jobs:
       - windows-arm64
       - linux-x64
       - linux-arm64
-    if: startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref_name, '-gigaam')
+    if: startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref_name, '-gigaam-v4')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -265,39 +265,45 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: dacton-voice-gigaam-v3-*
+          pattern: dacton-voice-gigaam-v4-*
           path: dist
           merge-multiple: true
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: Dacton Voice ${{ github.ref_name }} (GigaAM v3 · Только русский)
+          name: Dacton Voice ${{ github.ref_name }} (GigaAM v4 · RU/EN)
           prerelease: true
           generate_release_notes: true
           body: |
-            ## Dacton Voice ${{ github.ref_name }} — GigaAM v3 (только русский)
+            ## Dacton Voice ${{ github.ref_name }} — GigaAM v4 (RU/EN)
 
-            Локальная офлайн-диктовка для Windows и Linux на модели Сбера **GigaAM v3 (int8 ONNX, e2e CTC)** с пунктуацией. Поддерживается только русский язык.
+            Локальная офлайн-диктовка для Windows и Linux на двуязычной модели Сбера **GigaAM v4 (`ctc-e2e`, `int8` ONNX)** из репозитория `ai-babai/gigaam-v4-onnx`.
 
             ### Возможности
-            - Полностью офлайн-распознавание: модель GigaAM v3 вшита в исполняемый файл.
-            - Пакетный режим диктовки: запись фразы, остановка, распознавание и вставка готового текста с пунктуацией.
-            - Встроенный детектор голоса Silero VAD для обрезки тишины до и после фразы.
-            - В Windows `DirectML.dll` вшита в EXE и распаковывается автоматически при запуске.
-            - Устанавливается параллельно с версией TinyASR: отдельный бинарник `dacton-voice-gigaam`, отдельные настройки, ярлык и пакет.
+            - **Русский + English в одном потоке.** Модель нативно распознаёт оба языка одновременно, без ручного переключения и отдельных языковых режимов.
+            - **Пунктуация, регистр и числа.** Форматированный текст с готовой расстановкой знаков препинания в режиме `ctc-e2e`.
+            - **Фильтр слов-заглушек.** Звуки-заполнители вроде «э-э», «эм», «мм», `uh`, `um`, `hmm` убираются из результата автоматически.
+            - **Полностью офлайн.** Веса `model.int8.onnx` и словарь `vocab.txt` вшиты в исполняемый файл через `include_bytes!`; интернет для работы не нужен.
+            - **Windows: один самодостаточный EXE.** `DirectML.dll` вшита в `.exe` и при запуске автоматически распаковывается рядом с программой (или в `%LOCALAPPDATA%\Dacton Voice GigaAM\bin`, если рядом нет прав на запись).
+            - **Параллельная установка рядом с `dacton-voice`.** Отдельные пакет и бинарник `dacton-voice-gigaam`, ярлык, настройки `Dacton Voice GigaAM`, runtime-каталог, трей и идентификаторы окон — версии TinyASR и GigaAM v4 не конфликтуют и могут работать одновременно.
+            - **Пакетный режим диктовки.** Запись всей фразы, остановка, распознавание и вставка готового текста целиком.
+            - **Silero VAD.** Встроенный детектор голоса обрезает тишину до и после фразы.
 
             ### Установка
-            **Windows (x64 / ARM64):** скачайте `dacton-voice-gigaam-v3-windows-x64.exe` или `dacton-voice-gigaam-v3-windows-arm64.exe` и запустите. Установка не требуется.
+
+            **Windows 10 / 11 (x64 / ARM64):**
+            1. Скачайте `dacton-voice-gigaam-v4-windows-x64.exe` или `dacton-voice-gigaam-v4-windows-arm64.exe`.
+            2. Запустите файл — установка и права администратора не нужны.
 
             **Ubuntu / Debian (x64 / ARM64):**
             ```bash
-            sudo apt install ./dacton-voice-gigaam-v3-linux-*.deb
+            sudo apt install ./dacton-voice-gigaam-v4-linux-*.deb
             ```
-            После установки приложение доступно в меню как **Dacton Voice (GigaAM v3)** и запускается командой `dacton-voice-gigaam`. Пакет можно ставить одновременно с `dacton-voice`.
+            После установки приложение доступно в меню как **Dacton Voice (GigaAM v4)** и запускается командой `dacton-voice-gigaam`. Пакет можно ставить одновременно с `dacton-voice`.
 
             **Linux AppImage / портативный бинарник:**
             ```bash
-            chmod +x dacton-voice-gigaam-v3-linux-*.AppImage
-            ./dacton-voice-gigaam-v3-linux-*.AppImage
+            chmod +x dacton-voice-gigaam-v4-linux-*.AppImage
+            ./dacton-voice-gigaam-v4-linux-*.AppImage
             ```
           files: dist/*

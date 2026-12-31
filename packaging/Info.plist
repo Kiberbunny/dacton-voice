@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Dacton Voice (GigaAM v3)</string>
-  <key>CFBundleDisplayName</key><string>Dacton Voice (GigaAM v3)</string>
+  <key>CFBundleName</key><string>Dacton Voice (GigaAM v4)</string>
+  <key>CFBundleDisplayName</key><string>Dacton Voice (GigaAM v4)</string>
   <key>CFBundleIdentifier</key><string>app.dacton.voice.gigaam</string>
   <key>CFBundleExecutable</key><string>dacton-voice-gigaam</string>
   <key>CFBundleIconFile</key><string>dacton-voice.icns</string>

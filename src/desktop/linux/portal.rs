@@ -63,7 +63,7 @@ async fn run(
     mut configure: async_channel::Receiver<()>,
 ) -> Result<(), ashpd::Error> {
     let portal = GlobalShortcuts::new().await?;
-    let key = NewShortcut::new(ID, "Dacton Voice (GigaAM v3) — начать или завершить диктовку");
+    let key = NewShortcut::new(ID, "Dacton Voice (GigaAM v4) — начать или завершить диктовку");
     let mut requested = false;
     loop {
         let session = portal.create_session(Default::default()).await?;

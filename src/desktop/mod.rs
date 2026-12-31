@@ -671,10 +671,10 @@ impl App {
     fn poll_model(&mut self) {
         use dacton_voice_gigaam::{ModelStatus, model_status};
         let notice = match model_status() {
-            ModelStatus::NotReady => Some("Подготовка модели GigaAM v3…".to_string()),
-            ModelStatus::Preparing => Some("Подготовка модели GigaAM v3…".to_string()),
+            ModelStatus::NotReady => Some("Подготовка модели GigaAM v4…".to_string()),
+            ModelStatus::Preparing => Some("Подготовка модели GigaAM v4…".to_string()),
             ModelStatus::Ready(_) => None,
-            ModelStatus::Failed(e) => Some(format!("Модель GigaAM v3 не распакована: {e}")),
+            ModelStatus::Failed(e) => Some(format!("Модель GigaAM v4 не распакована: {e}")),
         };
         let is_model = |s: &str| {
             s.is_empty()

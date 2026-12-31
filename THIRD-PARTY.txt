@@ -1,9 +1,10 @@
-Dacton Voice (GigaAM v3) 0.5.3
+Dacton Voice (GigaAM v4) 0.5.3
 GPL-3.0-or-later — see LICENSE
 
-GigaAM v3 ONNX (int8, e2e CTC) — https://huggingface.co/istupakov/gigaam-v3-onnx
+GigaAM v4 ONNX (int8, ctc-e2e, Russian + English) — https://huggingface.co/ai-babai/gigaam-v4-onnx
 Embedded into the executable and unpacked into the app data directory on first launch.
-GigaAM v3 model © Salute Developers / Sber, MIT License (see upstream repository).
+GigaAM v4 model © Salute Developers / Sber, MIT License (see upstream repository).
+ONNX conversion and packaging by Maksim Popkov (ai-babai/gigaam-v4-onnx), MIT / Apache-2.0.
 
 transcribe-rs 0.3.12 — https://github.com/cjpais/transcribe-rs (MIT License)
 ONNX Runtime — https://github.com/microsoft/onnxruntime (MIT License)

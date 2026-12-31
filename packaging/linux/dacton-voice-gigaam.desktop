@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Dacton Voice (GigaAM v3)
-Comment=Локальная офлайн-диктовка на GigaAM v3
+Name=Dacton Voice (GigaAM v4)
+Comment=Локальная офлайн-диктовка на GigaAM v4
 Exec=dacton-voice-gigaam
 Icon=dacton-voice-gigaam
 Terminal=false

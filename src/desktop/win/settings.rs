@@ -152,7 +152,7 @@ impl Window {
             let hwnd = CreateWindowExW(
                 WS_EX_TOOLWINDOW,
                 CLASS,
-                w!("Dacton Voice (GigaAM v3) — Настройки диктовки"),
+                w!("Dacton Voice (GigaAM v4) — Настройки диктовки"),
                 WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME,
                 0,
                 0,

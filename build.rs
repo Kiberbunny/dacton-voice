@@ -4,8 +4,8 @@ fn main() {
         println!("cargo:rerun-if-changed=assets/dacton-voice.ico");
         winresource::WindowsResource::new()
             .set_icon("assets/dacton-voice.ico")
-            .set("FileDescription", "Dacton Voice (GigaAM v3) — офлайн-диктовка")
-            .set("ProductName", "Dacton Voice (GigaAM v3)")
+            .set("FileDescription", "Dacton Voice (GigaAM v4) — офлайн-диктовка")
+            .set("ProductName", "Dacton Voice (GigaAM v4)")
             .compile()
             .expect("Windows resource compiler");
         // DirectML.dll is embedded into the executable and extracted in main() before ort starts.

@@ -27,7 +27,7 @@ impl App {
         }
         // Keep the full set of actions accessible to menu-only shells.
         if self.wayland {
-            rows.push(Note("Язык: Русский (GigaAM v3)".into()));
+            rows.push(Note("Язык: Русский + English (GigaAM v4)".into()));
             rows.push(Note(
                 self.portal_label
                     .as_deref()

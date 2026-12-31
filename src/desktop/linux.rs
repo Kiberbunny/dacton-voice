@@ -477,12 +477,12 @@ fn action(s: &[u8]) -> Option<Action> {
     }
 }
 fn notify(text: &str) {
-    eprintln!("Dacton Voice (GigaAM v3) — {text}");
+    eprintln!("Dacton Voice (GigaAM v4) — {text}");
     let _ = std::thread::spawn({
         let text = text.to_string();
         move || {
             let _ = Command::new("notify-send")
-                .args(["-t", "3000", "Dacton Voice (GigaAM v3)", &text])
+                .args(["-t", "3000", "Dacton Voice (GigaAM v4)", &text])
                 .status();
         }
     });
@@ -508,7 +508,7 @@ impl ksni::Tray for Tray {
         "dacton-voice-gigaam".into()
     }
     fn title(&self) -> String {
-        "Dacton Voice (GigaAM v3)".into()
+        "Dacton Voice (GigaAM v4)".into()
     }
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         [16, 22, 32, 48, 64]
@@ -627,7 +627,7 @@ fn main_loop() -> Any<()> {
     }
     .assume_sni_available(true)
     .spawn()
-    .map_err(|e| eprintln!("Dacton Voice (GigaAM v3) · трей недоступен ({e})"))
+    .map_err(|e| eprintln!("Dacton Voice (GigaAM v4) · трей недоступен ({e})"))
     .ok();
     let mut prev = Mode::Hidden;
     let mut native = None;
@@ -660,7 +660,7 @@ fn main_loop() -> Any<()> {
             && app.prefs.open
             && let Err(e) = wayland::process(&mut native, &mut app, &mut os)
         {
-            eprintln!("Dacton Voice (GigaAM v3) · Wayland — {e}");
+            eprintln!("Dacton Voice (GigaAM v4) · Wayland — {e}");
             app.prefs.close();
             notify("Не удалось открыть настройки.");
         }

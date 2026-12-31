@@ -12,5 +12,5 @@
 /models/*.onnx
 /models/*.onnx.part
 /models/vocab.txt
-/models/gigaam-v3/
+/models/gigaam-v4/
 /vendor/directml/
