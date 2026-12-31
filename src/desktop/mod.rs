@@ -48,6 +48,7 @@ enum Action {
     ChatMode(bool),
     SoundCue(bool),
     CopyPrompt(bool),
+    Tab(usize),
     Copy,
     CopyAt(usize),
     Quit,
@@ -118,10 +119,7 @@ trait System {
     }
 }
 
-fn prefs_path() -> Option<PathBuf> {
-    if cfg!(test) {
-        return None;
-    }
+fn prefs_dir() -> Option<PathBuf> {
     #[cfg(windows)]
     let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
     #[cfg(target_os = "linux")]
@@ -130,7 +128,28 @@ fn prefs_path() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     #[cfg(target_os = "macos")]
     let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support");
-    Some(dir.join("Dacton Voice GigaAM").join("settings"))
+    Some(dir.join("Dacton Voice GigaAM"))
+}
+fn prefs_path() -> Option<PathBuf> {
+    if cfg!(test) {
+        return None;
+    }
+    prefs_dir().map(|dir| dir.join("settings"))
+}
+pub(super) fn config_location() -> String {
+    let Some(path) = prefs_dir().map(|dir| dir.join("settings")) else {
+        return "settings".into();
+    };
+    let text = path.display().to_string();
+    if let Some(home) = std::env::var_os("HOME") {
+        let home = home.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(home.as_ref())
+            && rest.starts_with('/')
+        {
+            return format!("~{rest}");
+        }
+    }
+    text
 }
 
 fn settings(s: &str) -> (usize, bool) {
@@ -232,6 +251,7 @@ struct App {
     meter: ui::Meter,
     prefs: preferences::Panel,
     mode: Mode,
+    tab: usize,
     key: Chord,
     accent: u32,
     login: bool,
@@ -289,6 +309,7 @@ impl App {
             meter: ui::Meter::new(t),
             prefs: Default::default(),
             mode: Mode::Hidden,
+            tab: 0,
             key,
             accent: read_accent(&data),
             source: read_source(&data),
@@ -335,6 +356,7 @@ impl App {
         app
     }
     fn show_preferences(&mut self) {
+        self.tab = 0;
         self.prefs.show();
         self.login = startup::current();
         self.refresh_sources();
@@ -657,6 +679,12 @@ impl App {
             SoundCue(on) if !self.mode.active() => {
                 self.sound_cue = on;
                 self.save();
+            }
+            Tab(i) if i < 2 && !self.mode.active() => {
+                if self.tab != i {
+                    self.tab = i;
+                    self.prefs.tab_changed();
+                }
             }
             CopyPrompt(on) if !self.mode.active() => {
                 self.copy_prompt = on;
@@ -1240,7 +1268,7 @@ mod tests {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
         assert!(!a.live && a.key == preset(0) && a.mode == Mode::Hidden);
-        assert!(a.chat_mode && a.sound_cue);
+        assert!(a.chat_mode && a.sound_cue && a.tab == 0);
         assert!(matches!(
             a.menu().first(),
             Some(Menu::Item(_, Action::Settings, _))
@@ -1251,6 +1279,13 @@ mod tests {
         a.mode(Mode::Live);
         a.act(Action::Noop, &mut os);
         assert!(a.live);
+        a.mode(Mode::Hidden);
+        a.act(Action::Tab(1), &mut os);
+        assert_eq!(a.tab, 1);
+        a.act(Action::Tab(9), &mut os);
+        assert_eq!(a.tab, 1);
+        a.act(Action::Settings, &mut os);
+        assert_eq!(a.tab, 0);
     }
     #[test]
     fn history_keeps_last_five_without_consecutive_duplicates() {
