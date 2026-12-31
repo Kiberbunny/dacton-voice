@@ -7,7 +7,7 @@ GigaAM v3 model © Salute Developers / Sber, MIT License (see upstream repositor
 
 transcribe-rs 0.3.12 — https://github.com/cjpais/transcribe-rs (MIT License)
 ONNX Runtime — https://github.com/microsoft/onnxruntime (MIT License)
-DirectML.dll (Windows builds, shipped next to the executable) — Microsoft, MIT License
+DirectML.dll (Windows builds, embedded into the executable and extracted at runtime) — Microsoft, MIT License
 
 TinyASR VAD parser source — https://github.com/dkaraush/tinyasr
 Upstream revision 39021c5372df3d311c9968583c60331e03ab097b

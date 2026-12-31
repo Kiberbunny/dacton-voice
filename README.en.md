@@ -19,7 +19,7 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows, download `DirectML.dll` from the release and keep it next to the EXE (required by ONNX Runtime). On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-gigaam-v3-linux-*.AppImage`.
+On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-clean-gigaam-v3-linux-*.AppImage`.
 
 ## First dictation
 
@@ -48,7 +48,7 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 
 ## Windows 10 and 11 · x64 and ARM64
 
-Extract the ZIP, keep `DirectML.dll` next to **skvoza-voice-clean.exe** and run it. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Extract the ZIP and run **skvoza-voice-clean.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. `DirectML.dll` is embedded in the EXE and unpacked next to it on launch (or into `%LOCALAPPDATA%\SKVOZA VOICE\bin` if the executable folder is read-only). Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
 GigaAM v3 works in batch mode: after you stop recording, Silero VAD trims silence, the completed phrase is recognized and inserted as a whole. In compatible UI Automation fields, including Chromium editors, the app verifies the text before the caret before inserting it. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
@@ -59,7 +59,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 Install the `.deb` package on Ubuntu or Debian:
 
 ```sh
-sudo apt install ./skvoza-voice-clean_*.deb
+sudo apt install ./skvoza-voice-clean-gigaam-v3-linux-*.deb
 ```
 
 For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):

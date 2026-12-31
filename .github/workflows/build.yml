@@ -39,6 +39,20 @@ jobs:
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
           fi
+      - name: Prepare embedded DirectML.dll
+        shell: bash
+        run: |
+          mkdir -p vendor/directml
+          curl -fL --retry 5 --retry-delay 3 -o directml.nupkg \
+            "https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg"
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("directml.nupkg") as archive:
+              data = archive.read("bin/x64-win/DirectML.dll")
+          with open("vendor/directml/DirectML.dll", "wb") as output:
+              output.write(data)
+          PY
+          rm -f directml.nupkg
       - name: Prepare ort-sys output directories
         shell: bash
         run: |
@@ -50,13 +64,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-gigaam-v3-windows-x64.exe
-          dll=target/x86_64-pc-windows-msvc/release/build/DirectML.dll
-          [ -f "$dll" ] || dll=target/x86_64-pc-windows-msvc/release/DirectML.dll
-          cp "$dll" dist/DirectML.dll
+          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-clean-gigaam-v3-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-gigaam-v3-windows-x64
+          name: skvoza-voice-clean-gigaam-v3-windows-x64
           path: dist/*
           if-no-files-found: error
 
@@ -89,6 +100,20 @@ jobs:
               -o models/gigaam-v3/model.int8.onnx.part
             mv models/gigaam-v3/model.int8.onnx.part models/gigaam-v3/model.int8.onnx
           fi
+      - name: Prepare embedded DirectML.dll
+        shell: bash
+        run: |
+          mkdir -p vendor/directml
+          curl -fL --retry 5 --retry-delay 3 -o directml.nupkg \
+            "https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg"
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("directml.nupkg") as archive:
+              data = archive.read("bin/arm64-win/DirectML.dll")
+          with open("vendor/directml/DirectML.dll", "wb") as output:
+              output.write(data)
+          PY
+          rm -f directml.nupkg
       - name: Prepare ort-sys output directories
         shell: bash
         run: |
@@ -100,13 +125,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-gigaam-v3-windows-arm64.exe
-          dll=target/aarch64-pc-windows-msvc/release/build/DirectML.dll
-          [ -f "$dll" ] || dll=target/aarch64-pc-windows-msvc/release/DirectML.dll
-          cp "$dll" dist/DirectML.dll
+          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-clean-gigaam-v3-windows-arm64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-gigaam-v3-windows-arm64
+          name: skvoza-voice-clean-gigaam-v3-windows-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -157,15 +179,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-gigaam-v3-linux-x64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/skvoza-voice-gigaam-v3-linux-x64
-          cp target/debian/*.deb dist/skvoza-voice-gigaam-v3-linux-x64.deb
+          cp target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-x64
+          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-v3-linux-x64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-gigaam-v3-linux-x64
+          name: skvoza-voice-clean-gigaam-v3-linux-x64
           path: dist/*
           if-no-files-found: error
 
@@ -216,15 +238,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-gigaam-v3-linux-arm64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-arm64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/skvoza-voice-gigaam-v3-linux-arm64
-          cp target/debian/*.deb dist/skvoza-voice-gigaam-v3-linux-arm64.deb
+          cp target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-arm64
+          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-v3-linux-arm64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-gigaam-v3-linux-arm64
+          name: skvoza-voice-clean-gigaam-v3-linux-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -243,7 +265,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: voice-*
+          pattern: skvoza-voice-clean-*
           path: dist
           merge-multiple: true
       - name: Generate release notes
