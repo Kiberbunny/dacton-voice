@@ -53,6 +53,7 @@ block2 = "0.6"
 global-hotkey = "0.11"
 
 [package.metadata.deb]
+name = "skvoza-voice-clean-gigaam-v3"
 maintainer = "Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>"
 copyright = "2026 SKVOZA VOICE Clean (GigaAM v3) contributors"
 license-file = ["LICENSE", "0"]

@@ -1,5 +1,5 @@
 # Maintainer: Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>
-pkgname=skvoza-voice-clean
+pkgname=skvoza-voice-clean-gigaam-v3
 pkgver=0.5.3
 pkgrel=1
 pkgdesc="SKVOZA VOICE Clean (GigaAM v3) — локальная офлайн-диктовка"
