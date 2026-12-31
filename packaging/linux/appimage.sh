@@ -13,16 +13,16 @@ appdir=$(mktemp -d)
 trap 'rm -rf "$appdir"' EXIT
 chmod 755 "$appdir"
 
-install -Dm755 "$binary" "$appdir/usr/bin/skvoza-voice-clean"
-install -Dm644 "$root/packaging/linux/skvoza-voice-clean.desktop" "$appdir/skvoza-voice-clean.desktop"
-install -Dm644 "$root/packaging/linux/skvoza-voice-clean.desktop" "$appdir/usr/share/applications/skvoza-voice-clean.desktop"
-install -Dm644 "$root/assets/skvoza-voice-clean.png" "$appdir/skvoza-voice-clean.png"
-install -Dm644 "$root/assets/skvoza-voice-clean.png" "$appdir/usr/share/icons/hicolor/512x512/apps/skvoza-voice-clean.png"
+install -Dm755 "$binary" "$appdir/usr/bin/dacton-voice"
+install -Dm644 "$root/packaging/linux/dacton-voice.desktop" "$appdir/dacton-voice.desktop"
+install -Dm644 "$root/packaging/linux/dacton-voice.desktop" "$appdir/usr/share/applications/dacton-voice.desktop"
+install -Dm644 "$root/assets/dacton-voice.png" "$appdir/dacton-voice.png"
+install -Dm644 "$root/assets/dacton-voice.png" "$appdir/usr/share/icons/hicolor/512x512/apps/dacton-voice.png"
 
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/skvoza-voice-clean" "$@"
+exec "$HERE/usr/bin/dacton-voice" "$@"
 EOF
 chmod +x "$appdir/AppRun"
 

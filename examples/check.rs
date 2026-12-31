@@ -10,15 +10,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .chunks_exact(channels)
         .map(|s| s.iter().map(|v| *v as f32).sum::<f32>() / (32768. * channels as f32))
         .collect();
-    let lang = skvoza_voice_clean::LANG
+    let lang = dacton_voice::LANG
         .iter()
         .position(|l| *l == args[2])
         .ok_or("ru / en / uk")?;
     let t = std::time::Instant::now();
-    skvoza_voice_clean::models()?;
+    dacton_voice::models()?;
     eprintln!("Loaded in {:?}", t.elapsed());
     let t = std::time::Instant::now();
-    let text = skvoza_voice_clean::transcribe(&input, spec.sample_rate, lang)?;
+    let text = dacton_voice::transcribe(&input, spec.sample_rate, lang)?;
     eprintln!(
         "{:.2}s audio decoded in {:?}",
         input.len() as f32 / spec.sample_rate as f32,

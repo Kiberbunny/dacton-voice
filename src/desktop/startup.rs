@@ -22,7 +22,7 @@ mod platform {
         enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE},
     };
     const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-    const NAME: &str = "SKVOZA VOICE CLEAN";
+    const NAME: &str = "Dacton Voice";
     fn command() -> Result<String, &'static str> {
         let exe = std::env::current_exe().map_err(|_| FAILED)?;
         let cmd = format!("\"{}\"", exe.to_str().ok_or(FAILED)?);
@@ -62,9 +62,9 @@ mod platform {
     #[test]
     fn isolated_login_entry() {
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        let path = format!(r"Software\SkvozaVoiceTest-{}", std::process::id());
+        let path = format!(r"Software\DactonVoiceTest-{}", std::process::id());
         let (key, _) = root.create_subkey(&path).unwrap();
-        let executable = r#""C:\Test folder\SKVOZA VOICE CLEAN.exe""#;
+        let executable = r#""C:\Test folder\Dacton Voice.exe""#;
         assert_eq!(apply(&key, NAME, executable, true), Ok(true));
         assert_eq!(key.get_value::<String, _>(NAME).unwrap(), executable);
         assert_eq!(apply(&key, NAME, executable, false), Ok(false));
@@ -86,11 +86,11 @@ mod platform {
             .filter(|s| !s.is_empty())
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-        Some(root.join("autostart/app.skvoza.voice.desktop"))
+        Some(root.join("autostart/app.dacton.voice.desktop"))
     }
     fn entry_for(exe: &Path) -> Option<String> {
         let exe = if exe.parent() == Some(Path::new("/usr/bin")) {
-            Path::new("skvoza-voice-clean")
+            Path::new("dacton-voice")
         } else {
             exe
         };
@@ -105,7 +105,7 @@ mod platform {
             .replace('\u{60}', "\\\\\u{60}")
             .replace('%', "%%");
         Some(format!(
-            "[Desktop Entry]\nType=Application\nName=SKVOZA VOICE CLEAN\nExec=\"{escaped}\"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=Dacton Voice\nExec=\"{escaped}\"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
         ))
     }
     fn entry() -> Option<String> {
@@ -140,10 +140,10 @@ mod platform {
     #[cfg(test)]
     #[test]
     fn system_install_uses_command_name() {
-        let system = entry_for(Path::new("/usr/bin/skvoza-voice-clean")).unwrap();
-        assert!(system.contains("Exec=\"skvoza-voice-clean\"\n"));
-        let portable = entry_for(Path::new("/tmp/skvoza-voice-clean")).unwrap();
-        assert!(portable.contains("Exec=\"/tmp/skvoza-voice-clean\"\n"));
+        let system = entry_for(Path::new("/usr/bin/dacton-voice")).unwrap();
+        assert!(system.contains("Exec=\"dacton-voice\"\n"));
+        let portable = entry_for(Path::new("/tmp/dacton-voice")).unwrap();
+        assert!(portable.contains("Exec=\"/tmp/dacton-voice\"\n"));
     }
 }
 

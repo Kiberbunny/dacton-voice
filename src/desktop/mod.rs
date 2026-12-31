@@ -126,7 +126,7 @@ fn prefs_path() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     #[cfg(target_os = "macos")]
     let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support");
-    Some(dir.join("SKVOZA VOICE").join("settings"))
+    Some(dir.join("Dacton Voice").join("settings"))
 }
 
 fn settings(s: &str) -> (usize, usize, bool) {
@@ -252,7 +252,7 @@ impl App {
         let _ = std::thread::Builder::new()
             .stack_size(12 * 1024 * 1024)
             .spawn(|| {
-                let _ = skvoza_voice_clean::models();
+                let _ = dacton_voice::models();
             });
         let mut app = Self {
             pinned: stored_position(&data),
@@ -971,9 +971,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "set SKVOZA_TEST_FAST_WAV to 16 kHz mono PCM16 speech"]
+    #[ignore = "set DACTON_TEST_FAST_WAV to 16 kHz mono PCM16 speech"]
     fn rapid_speech_with_delayed_editor() {
-        let file = std::env::var("SKVOZA_TEST_FAST_WAV").unwrap();
+        let file = std::env::var("DACTON_TEST_FAST_WAV").unwrap();
         let wav = hound::WavReader::open(file).unwrap();
         assert_eq!(wav.spec().sample_rate, 16000);
         assert_eq!(wav.spec().channels, 1);
@@ -981,7 +981,7 @@ mod tests {
             .into_samples::<i16>()
             .map(|s| s.unwrap() as f32 / 32768.)
             .collect();
-        let mut speech = skvoza_voice_clean::Speech::new(0).unwrap();
+        let mut speech = dacton_voice::Speech::new(0).unwrap();
         let (mut a, mut os) = pending();
         a.pending = false;
         a.mode(Mode::Live);

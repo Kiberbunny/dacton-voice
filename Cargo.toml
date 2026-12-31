@@ -1,9 +1,9 @@
 [package]
-name = "skvoza-voice-clean"
+name = "dacton-voice"
 version = "0.5.3"
 edition = "2024"
 license = "GPL-3.0-or-later"
-description = "SKVOZA VOICE CLEAN — локальная диктовка с TinyASR"
+description = "Dacton Voice — локальная диктовка с TinyASR"
 
 [dependencies]
 tinyasr = { path = "vendor/tinyasr" }
@@ -51,16 +51,16 @@ global-hotkey = "0.11"
 
 [package.metadata.deb]
 maintainer = "Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>"
-copyright = "2026 SKVOZA VOICE CLEAN contributors"
+copyright = "2026 Dacton Voice contributors"
 license-file = ["LICENSE", "0"]
 extended-description = "Локальная диктовка с моделью TinyASR. Распознаёт русскую, английскую и украинскую речь без интернета."
 section = "utils"
 priority = "optional"
 depends = "libasound2 | libasound2t64, libdbus-1-3, wl-clipboard, libnotify-bin"
 assets = [
-  ["target/release/skvoza-voice-clean", "usr/bin/", "755"],
-  ["packaging/linux/skvoza-voice-clean.desktop", "usr/share/applications/", "644"],
-  ["assets/skvoza-voice-clean.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+  ["target/release/dacton-voice", "usr/bin/", "755"],
+  ["packaging/linux/dacton-voice.desktop", "usr/share/applications/", "644"],
+  ["assets/dacton-voice.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
 ]
 
 [profile.release]

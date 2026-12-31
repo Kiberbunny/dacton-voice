@@ -21,7 +21,7 @@ mod smoke;
 const TRAY: u32 = WM_APP + 10;
 const REOPEN: u32 = WM_APP + 11;
 const MENU: u32 = WM_APP + 12;
-const WINDOW: *const u16 = w!("SkvozaVoice.LocalDictation.Window.1");
+const WINDOW: *const u16 = w!("DactonVoice.LocalDictation.Window.1");
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
@@ -30,7 +30,7 @@ pub fn alert(e: &str) {
         MessageBoxW(
             null_mut(),
             wide(e).as_ptr(),
-            w!("SKVOZA VOICE CLEAN"),
+            w!("Dacton Voice"),
             MB_ICONERROR,
         );
     }
@@ -228,8 +228,8 @@ impl Win {
         let tip = wide(
             &self
                 .reg
-                .map(|(_, k)| format!("SKVOZA VOICE CLEAN · {}", k.label()))
-                .unwrap_or("SKVOZA VOICE CLEAN".into()),
+                .map(|(_, k)| format!("Dacton Voice · {}", k.label()))
+                .unwrap_or("Dacton Voice".into()),
         );
         data.szTip[..tip.len()].copy_from_slice(&tip);
         unsafe {
@@ -436,7 +436,7 @@ pub fn run() -> Result<(), String> {
         let mutex = CreateMutexW(
             null(),
             0,
-            w!("Local\\SkvozaVoice.LocalDictation.Instance.1"),
+            w!("Local\\DactonVoice.LocalDictation.Instance.1"),
         );
         if !mutex.is_null() && GetLastError() == ERROR_ALREADY_EXISTS {
             let prev = FindWindowW(WINDOW, null());
@@ -469,7 +469,7 @@ pub fn run() -> Result<(), String> {
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
             WINDOW,
-            w!("SKVOZA VOICE CLEAN"),
+            w!("Dacton Voice"),
             WS_POPUP,
             0,
             0,

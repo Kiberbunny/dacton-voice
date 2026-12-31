@@ -4,7 +4,7 @@ use super::super::preferences::{self as prefs, Input};
 use super::*;
 use windows_sys::Win32::{Graphics::Dwm::*, UI::Controls::MARGINS};
 
-pub(super) const CLASS: *const u16 = w!("SkvozaVoice.LocalDictation.Settings.1");
+pub(super) const CLASS: *const u16 = w!("DactonVoice.LocalDictation.Settings.1");
 const HIDE: u32 = WM_APP + 43;
 const RESCALE: u32 = WM_APP + 44;
 
@@ -152,7 +152,7 @@ impl Window {
             let hwnd = CreateWindowExW(
                 WS_EX_TOOLWINDOW,
                 CLASS,
-                w!("SKVOZA VOICE CLEAN — Настройки диктовки"),
+                w!("Dacton Voice — Настройки диктовки"),
                 WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME,
                 0,
                 0,

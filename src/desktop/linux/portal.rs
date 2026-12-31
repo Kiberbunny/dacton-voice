@@ -7,7 +7,7 @@ use futures_util::StreamExt;
 use std::sync::mpsc;
 use tokio::sync::mpsc as async_channel;
 
-const ID: &str = "skvoza-voice-clean-toggle";
+const ID: &str = "dacton-voice-toggle";
 enum Event {
     Available(String),
     Toggle,
@@ -63,7 +63,7 @@ async fn run(
     mut configure: async_channel::Receiver<()>,
 ) -> Result<(), ashpd::Error> {
     let portal = GlobalShortcuts::new().await?;
-    let key = NewShortcut::new(ID, "SKVOZA VOICE CLEAN — начать или завершить диктовку");
+    let key = NewShortcut::new(ID, "Dacton Voice — начать или завершить диктовку");
     let mut requested = false;
     loop {
         let session = portal.create_session(Default::default()).await?;

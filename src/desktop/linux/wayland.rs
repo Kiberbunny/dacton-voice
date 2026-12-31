@@ -71,8 +71,8 @@ impl Window {
         let surface = compositor.create_surface(&q, ());
         let xdg = wm.get_xdg_surface(&surface, &q, ());
         let top = xdg.get_toplevel(&q, ());
-        top.set_title("SKVOZA VOICE CLEAN — Настройки диктовки".into());
-        top.set_app_id("skvoza-voice-clean".into());
+        top.set_title("Dacton Voice — Настройки диктовки".into());
+        top.set_app_id("dacton-voice".into());
         let state = State {
             shm: registry.bind(&q, 1..=1, ())?,
             seat: registry.bind(&q, 1..=5, ()).ok(),

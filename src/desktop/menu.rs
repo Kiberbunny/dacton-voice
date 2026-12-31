@@ -42,7 +42,7 @@ impl App {
                 self.portal_label
                     .as_deref()
                     .filter(|s| !s.is_empty())
-                    .unwrap_or("Wayland · skvoza-voice-clean --toggle")
+                    .unwrap_or("Wayland · dacton-voice --toggle")
                     .to_string(),
             ));
         } else {

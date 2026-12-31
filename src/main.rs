@@ -2,12 +2,12 @@
 mod desktop;
 fn main() {
     if let Err(e) = desktop::run() {
-        eprintln!("SKVOZA VOICE CLEAN — {e}");
+        eprintln!("Dacton Voice — {e}");
         #[cfg(windows)]
         desktop::alert(&e);
         #[cfg(target_os = "linux")]
         let _ = std::process::Command::new("notify-send")
-            .args(["SKVOZA VOICE CLEAN", &e])
+            .args(["Dacton Voice", &e])
             .status();
     }
 }

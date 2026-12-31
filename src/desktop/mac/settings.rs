@@ -101,7 +101,7 @@ impl Window {
         unsafe {
             win.setReleasedWhenClosed(false);
         }
-        win.setTitle(ns_string!("SKVOZA VOICE CLEAN — Настройки диктовки"));
+        win.setTitle(ns_string!("Dacton Voice — Настройки диктовки"));
         win.setOpaque(false);
         win.setBackgroundColor(Some(&NSColor::clearColor()));
         win.setHasShadow(true);

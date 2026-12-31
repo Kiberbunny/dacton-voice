@@ -89,21 +89,21 @@ impl Window {
             id,
             AtomEnum::WM_CLASS,
             AtomEnum::STRING,
-            b"skvoza-voice-clean\0SkvozaVoice\0",
+            b"dacton-voice\0DactonVoice\0",
         )?;
         c.change_property8(
             PropMode::REPLACE,
             id,
             AtomEnum::WM_NAME,
             AtomEnum::STRING,
-            b"SKVOZA VOICE CLEAN - Settings",
+            b"Dacton Voice - Settings",
         )?;
         c.change_property8(
             PropMode::REPLACE,
             id,
             atom(b"_NET_WM_NAME")?,
             utf8,
-            "SKVOZA VOICE CLEAN — Настройки диктовки".as_bytes(),
+            "Dacton Voice — Настройки диктовки".as_bytes(),
         )?;
         let mark = ui::icon(48, false);
         let mut icon = vec![48, 48];

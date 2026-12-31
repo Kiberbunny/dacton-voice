@@ -1,8 +1,8 @@
-# SKVOZA VOICE CLEAN
+# Dacton Voice
 
 **English** · [Русский](README.md)
 
-Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE CLEAN types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
+Press **Ctrl + Shift + Space**, speak, then press the shortcut again. Dacton Voice types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
 
 > The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is Russian-only.
 
@@ -10,7 +10,7 @@ Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOI
 
 ## Download
 
-Ready builds are published in the [releases section](https://github.com/Kiberbunny/skvoza-voice-clean/releases). GitHub Actions builds the project for these platforms:
+Ready builds are published in the [releases section](https://github.com/Kiberbunny/dacton-voice/releases). GitHub Actions builds the project for these platforms:
 
 | Platform | Format |
 | --- | --- |
@@ -19,22 +19,22 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-clean-tinyasr-linux-*.AppImage`.
+On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x dacton-voice-tinyasr-linux-*.AppImage`.
 
 ## First dictation
 
-1. Open SKVOZA VOICE CLEAN. Settings appear on first launch. The interface is in Russian. Select your microphone and speech language under **Язык речи**. The default is Russian.
+1. Open Dacton Voice. Settings appear on first launch. The interface is in Russian. Select your microphone and speech language under **Язык речи**. The default is Russian.
 2. Close settings with **Esc** or the close button. The app stays in the system tray.
 3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
 4. Press the shortcut again or click the stop button. The app finishes the last words and leaves the text in the field. It does not press Enter.
 
-Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice-clean --cancel`.
+Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `dacton-voice --cancel`.
 
 ## Settings
 
 Click the tray icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
 
-![SKVOZA VOICE CLEAN settings](docs/panel.png)
+![Dacton Voice settings](docs/panel.png)
 
 | Control | What it does |
 | --- | --- |
@@ -48,9 +48,9 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 
 ## Windows 10 and 11 · x64 and ARM64
 
-Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE CLEAN.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Run the downloaded EXE or extract the ZIP and open **dacton-voice-tinyasr-windows-*.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
-In compatible UI Automation fields, including Chromium editors, SKVOZA VOICE CLEAN verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
+In compatible UI Automation fields, including Chromium editors, Dacton Voice verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
 To update, quit from the tray, replace the EXE and launch it again. Keep the same filename and location if you use launch at login.
 
@@ -59,7 +59,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 Install the `.deb` package on Ubuntu or Debian:
 
 ```sh
-sudo apt install ./skvoza-voice-clean-tinyasr-linux-*.deb
+sudo apt install ./dacton-voice-tinyasr-linux-*.deb
 ```
 
 For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
@@ -69,11 +69,11 @@ cd packaging/arch
 makepkg -si
 ```
 
-After installation, the app appears in the application menu as **SKVOZA VOICE CLEAN** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+After installation, the app appears in the application menu as **Dacton Voice** and can be launched with `dacton-voice`. You can also extract an archive and run `./dacton-voice`. For settings without a tray icon, run `dacton-voice --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
-**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice-clean --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
+**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `dacton-voice --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
 
 ## Privacy and text entry
 
@@ -104,4 +104,4 @@ For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, inst
 
 ## License
 
-SKVOZA VOICE CLEAN is released under [GPL-3.0-or-later](LICENSE). It includes [TinyASR at revision 39021c5](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b), `en-ru-uk.tzf.gz` and `silero_vad.onnx.gz`. See the [upstream model and training data notes](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md) and [third-party notices](THIRD-PARTY.txt).
+Dacton Voice is released under [GPL-3.0-or-later](LICENSE). It includes [TinyASR at revision 39021c5](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b), `en-ru-uk.tzf.gz` and `silero_vad.onnx.gz`. See the [upstream model and training data notes](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md) and [third-party notices](THIRD-PARTY.txt).

@@ -1,10 +1,10 @@
 # Maintainer: Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>
-pkgname=skvoza-voice-clean
+pkgname=dacton-voice
 pkgver=0.5.3
 pkgrel=1
-pkgdesc="SKVOZA VOICE CLEAN — локальная диктовка с TinyASR"
+pkgdesc="Dacton Voice — локальная диктовка с TinyASR"
 arch=('x86_64' 'aarch64')
-url="https://github.com/Kiberbunny/skvoza-voice-clean"
+url="https://github.com/Kiberbunny/dacton-voice"
 license=('GPL-3.0-or-later')
 depends=('alsa-lib' 'dbus' 'libx11' 'libxtst' 'wl-clipboard' 'libnotify')
 makedepends=('cargo' 'pkgconf')
@@ -12,15 +12,15 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/heads/main.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cd "$srcdir/skvoza-voice-clean-main"
+  cd "$srcdir/dacton-voice-main"
   cargo build --release --locked
 }
 
 package() {
-  cd "$srcdir/skvoza-voice-clean-main"
-  install -Dm755 target/release/skvoza-voice-clean "$pkgdir/usr/bin/skvoza-voice-clean"
-  install -Dm644 packaging/linux/skvoza-voice-clean.desktop "$pkgdir/usr/share/applications/skvoza-voice-clean.desktop"
-  install -Dm644 assets/skvoza-voice-clean.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/skvoza-voice-clean.png"
+  cd "$srcdir/dacton-voice-main"
+  install -Dm755 target/release/dacton-voice "$pkgdir/usr/bin/dacton-voice"
+  install -Dm644 packaging/linux/dacton-voice.desktop "$pkgdir/usr/share/applications/dacton-voice.desktop"
+  install -Dm644 assets/dacton-voice.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/dacton-voice.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 THIRD-PARTY.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY.txt"
 }
