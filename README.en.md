@@ -4,7 +4,7 @@
 
 Press **Ctrl + Shift + Space**, speak, then press the shortcut again. Dacton Voice types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
 
-> The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is Russian-only.
+> The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The `feat/gigaam-v4` branch uses **GigaAM v4** with Russian and English recognition, punctuation and filler-word filtering.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
