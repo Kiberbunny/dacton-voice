@@ -86,11 +86,11 @@ mod platform {
             .filter(|s| !s.is_empty())
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-        Some(root.join("autostart/app.skvoza.voice.desktop"))
+        Some(root.join("autostart/app.skvoza.voice.gigaam.desktop"))
     }
     fn entry_for(exe: &Path) -> Option<String> {
         let exe = if exe.parent() == Some(Path::new("/usr/bin")) {
-            Path::new("skvoza-voice-clean")
+            Path::new("skvoza-voice-clean-gigaam")
         } else {
             exe
         };
@@ -140,10 +140,10 @@ mod platform {
     #[cfg(test)]
     #[test]
     fn system_install_uses_command_name() {
-        let system = entry_for(Path::new("/usr/bin/skvoza-voice-clean")).unwrap();
-        assert!(system.contains("Exec=\"skvoza-voice-clean\"\n"));
-        let portable = entry_for(Path::new("/tmp/skvoza-voice-clean")).unwrap();
-        assert!(portable.contains("Exec=\"/tmp/skvoza-voice-clean\"\n"));
+        let system = entry_for(Path::new("/usr/bin/skvoza-voice-clean-gigaam")).unwrap();
+        assert!(system.contains("Exec=\"skvoza-voice-clean-gigaam\"\n"));
+        let portable = entry_for(Path::new("/tmp/skvoza-voice-clean-gigaam")).unwrap();
+        assert!(portable.contains("Exec=\"/tmp/skvoza-voice-clean-gigaam\"\n"));
     }
 }
 

@@ -21,7 +21,7 @@ mod smoke;
 const TRAY: u32 = WM_APP + 10;
 const REOPEN: u32 = WM_APP + 11;
 const MENU: u32 = WM_APP + 12;
-const WINDOW: *const u16 = w!("SkvozaVoice.LocalDictation.Window.1");
+const WINDOW: *const u16 = w!("SkvozaVoiceGigaAM.LocalDictation.Window.1");
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
@@ -432,7 +432,7 @@ pub fn run() -> Result<(), String> {
         let mutex = CreateMutexW(
             null(),
             0,
-            w!("Local\\SkvozaVoice.LocalDictation.Instance.1"),
+            w!("Local\\SkvozaVoiceGigaAM.LocalDictation.Instance.1"),
         );
         if !mutex.is_null() && GetLastError() == ERROR_ALREADY_EXISTS {
             let prev = FindWindowW(WINDOW, null());

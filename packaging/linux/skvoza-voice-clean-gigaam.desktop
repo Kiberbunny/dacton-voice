@@ -2,8 +2,8 @@
 Type=Application
 Name=SKVOZA VOICE Clean (GigaAM v3)
 Comment=Локальная офлайн-диктовка на GigaAM v3
-Exec=skvoza-voice-clean
-Icon=skvoza-voice-clean
+Exec=skvoza-voice-clean-gigaam
+Icon=skvoza-voice-clean-gigaam
 Terminal=false
 Categories=Utility;AudioVideo;
 StartupNotify=false

@@ -7,7 +7,7 @@ use futures_util::StreamExt;
 use std::sync::mpsc;
 use tokio::sync::mpsc as async_channel;
 
-const ID: &str = "skvoza-voice-clean-toggle";
+const ID: &str = "skvoza-voice-clean-gigaam-toggle";
 enum Event {
     Available(String),
     Toggle,

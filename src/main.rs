@@ -34,7 +34,7 @@ fn prepare_directml() {
 
     if let Some(dir) = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
-        .map(|root| root.join("SKVOZA VOICE").join("bin"))
+        .map(|root| root.join("SKVOZA VOICE GigaAM").join("bin"))
         && write_dll(&dir, &dir.join("DirectML.dll")).is_ok()
     {
         let wide: Vec<u16> = OsStr::new(&dir)

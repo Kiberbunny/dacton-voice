@@ -4,7 +4,7 @@
 
 Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE Clean (GigaAM v3) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's **GigaAM v3 (`int8` ONNX, e2e CTC)** model with punctuation, embedded directly into the executable and supporting Russian only. The embedded Silero VAD detector trims silence before and after the phrase.
 
-> The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is **Russian-only**. The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. On first launch the model is unpacked into the app data folder; no internet connection is needed.
+> The `feat/gigaam-v3` branch uses Sber's **GigaAM v3** model and is **Russian-only**. The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The GigaAM v3 build installs separately (`skvoza-voice-clean-gigaam`) and can run alongside the TinyASR build. On first launch the model is unpacked into the app data folder; no internet connection is needed.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
@@ -19,7 +19,7 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-clean-gigaam-v3-linux-*.AppImage`.
+On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x skvoza-voice-clean-gigaam-linux-*.AppImage`.
 
 ## First dictation
 
@@ -28,7 +28,7 @@ On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on
 3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
 4. Press the shortcut again or click the stop button. GigaAM v3 recognizes the whole phrase, adds punctuation and inserts the finished text. The app does not press Enter.
 
-Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice-clean --cancel`.
+Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice-clean-gigaam --cancel`.
 
 ## Settings
 
@@ -48,7 +48,7 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 
 ## Windows 10 and 11 · x64 and ARM64
 
-Extract the ZIP and run **skvoza-voice-clean.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. `DirectML.dll` is embedded in the EXE and unpacked next to it on launch (or into `%LOCALAPPDATA%\SKVOZA VOICE\bin` if the executable folder is read-only). Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Extract the ZIP and run **skvoza-voice-clean-gigaam.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. `DirectML.dll` is embedded in the EXE and unpacked next to it on launch (or into `%LOCALAPPDATA%\SKVOZA VOICE GigaAM\bin` if the executable folder is read-only). Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
 GigaAM v3 works in batch mode: after you stop recording, Silero VAD trims silence, the completed phrase is recognized and inserted as a whole. In compatible UI Automation fields, including Chromium editors, the app verifies the text before the caret before inserting it. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
@@ -59,7 +59,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 Install the `.deb` package on Ubuntu or Debian:
 
 ```sh
-sudo apt install ./skvoza-voice-clean-gigaam-v3-linux-*.deb
+sudo apt install ./skvoza-voice-clean-gigaam-linux-*.deb
 ```
 
 For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
@@ -69,11 +69,11 @@ cd packaging/arch
 makepkg -si
 ```
 
-After installation, the app appears in the application menu as **SKVOZA VOICE Clean (GigaAM v3)** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+After installation, the app appears in the application menu as **SKVOZA VOICE Clean (GigaAM v3)** and can be launched with `skvoza-voice-clean-gigaam`. You can also extract an archive and run `./skvoza-voice-clean-gigaam`. For settings without a tray icon, run `skvoza-voice-clean-gigaam --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
-**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice-clean --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
+**Wayland.** Install `wl-clipboard`. Click **Назначить…** to assign a shortcut through the GlobalShortcuts portal. If unavailable, bind a desktop shortcut to `skvoza-voice-clean-gigaam --toggle` (or the full path to the binary). Press once to record and again to copy the transcript. Paste it with **Ctrl + V**. Without XWayland, recording status uses `notify-send` notifications.
 
 ## Privacy and text entry
 

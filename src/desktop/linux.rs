@@ -505,7 +505,7 @@ impl ksni::Tray for Tray {
         let _ = self.tx.send(Action::Settings);
     }
     fn id(&self) -> String {
-        "skvoza-voice-clean".into()
+        "skvoza-voice-clean-gigaam".into()
     }
     fn title(&self) -> String {
         "SKVOZA VOICE Clean (GigaAM v3)".into()
@@ -572,12 +572,12 @@ impl ksni::Tray for Tray {
 fn main_loop() -> Any<()> {
     let cmd = env::args().nth(1).unwrap_or("--idle".to_string());
     let first = action(cmd.as_bytes())
-        .ok_or("skvoza-voice-clean [--settings | --toggle | --cancel | --quit | --ru | --en | --uk | --live | --final | --space | --f8 | --f9 | --copy]")?;
+        .ok_or("skvoza-voice-clean-gigaam [--settings | --toggle | --cancel | --quit | --ru | --en | --uk | --live | --final | --space | --f8 | --f9 | --copy]")?;
     let dir = env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .ok_or("Нужен XDG_RUNTIME_DIR или HOME")?
-        .join("skvoza-voice-clean");
+        .join("skvoza-voice-clean-gigaam");
     fs::DirBuilder::new()
         .mode(0o700)
         .recursive(true)

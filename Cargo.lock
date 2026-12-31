@@ -1576,7 +1576,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "skvoza-voice-clean"
+name = "skvoza-voice-clean-gigaam"
 version = "0.5.3"
 dependencies = [
  "ab_glyph",

@@ -64,10 +64,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-clean-gigaam-v3-windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean-gigaam.exe dist/skvoza-voice-clean-gigaam-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-v3-windows-x64
+          name: skvoza-voice-clean-gigaam-windows-x64
           path: dist/*
           if-no-files-found: error
 
@@ -125,10 +125,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/skvoza-voice-clean-gigaam-v3-windows-arm64.exe
+          cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean-gigaam.exe dist/skvoza-voice-clean-gigaam-windows-arm64.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-v3-windows-arm64
+          name: skvoza-voice-clean-gigaam-windows-arm64
           path: dist/*
           if-no-files-found: error
 
@@ -179,15 +179,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-x64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-x64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-x64
-          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-v3-linux-x64.deb
+          cp target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-x64
+          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-linux-x64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-v3-linux-x64
+          name: skvoza-voice-clean-gigaam-linux-x64
           path: dist/*
           if-no-files-found: error
 
@@ -238,15 +238,15 @@ jobs:
       - name: Build .deb
         run: cargo deb --no-build --locked
       - name: Build AppImage
-        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-arm64.AppImage
+        run: APPIMAGETOOL=/tmp/appimagetool sh packaging/linux/appimage.sh target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-arm64.AppImage
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          cp target/release/skvoza-voice-clean dist/skvoza-voice-clean-gigaam-v3-linux-arm64
-          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-v3-linux-arm64.deb
+          cp target/release/skvoza-voice-clean-gigaam dist/skvoza-voice-clean-gigaam-linux-arm64
+          cp target/debian/*.deb dist/skvoza-voice-clean-gigaam-linux-arm64.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: skvoza-voice-clean-gigaam-v3-linux-arm64
+          name: skvoza-voice-clean-gigaam-linux-arm64
           path: dist/*
           if-no-files-found: error
 

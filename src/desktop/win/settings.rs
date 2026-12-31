@@ -4,7 +4,7 @@ use super::super::preferences::{self as prefs, Input};
 use super::*;
 use windows_sys::Win32::{Graphics::Dwm::*, UI::Controls::MARGINS};
 
-pub(super) const CLASS: *const u16 = w!("SkvozaVoice.LocalDictation.Settings.1");
+pub(super) const CLASS: *const u16 = w!("SkvozaVoiceGigaAM.LocalDictation.Settings.1");
 const HIDE: u32 = WM_APP + 43;
 const RESCALE: u32 = WM_APP + 44;
 

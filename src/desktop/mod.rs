@@ -126,7 +126,7 @@ fn prefs_path() -> Option<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
     #[cfg(target_os = "macos")]
     let dir = PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support");
-    Some(dir.join("SKVOZA VOICE").join("settings"))
+    Some(dir.join("SKVOZA VOICE GigaAM").join("settings"))
 }
 
 fn settings(s: &str) -> (usize, bool) {
@@ -249,7 +249,7 @@ impl App {
         let bound = !wayland && os.bind(key);
         let t = Instant::now();
         if !cfg!(test) {
-            let _ = skvoza_voice_clean::start_model_prepare();
+            let _ = skvoza_voice_clean_gigaam::start_model_prepare();
         }
         let mut app = Self {
             pinned: stored_position(&data),
@@ -669,7 +669,7 @@ impl App {
 
     #[cfg(not(test))]
     fn poll_model(&mut self) {
-        use skvoza_voice_clean::{ModelStatus, model_status};
+        use skvoza_voice_clean_gigaam::{ModelStatus, model_status};
         let notice = match model_status() {
             ModelStatus::NotReady => Some("Подготовка модели GigaAM v3…".to_string()),
             ModelStatus::Preparing => Some("Подготовка модели GigaAM v3…".to_string()),
@@ -1006,7 +1006,7 @@ mod tests {
             .into_samples::<i16>()
             .map(|s| s.unwrap() as f32 / 32768.)
             .collect();
-        let mut speech = skvoza_voice_clean::Speech::new(0).unwrap();
+        let mut speech = skvoza_voice_clean_gigaam::Speech::new(0).unwrap();
         let (mut a, mut os) = pending();
         a.pending = false;
         a.mode(Mode::Live);

@@ -4,8 +4,8 @@
 <dict>
   <key>CFBundleName</key><string>SKVOZA VOICE Clean (GigaAM v3)</string>
   <key>CFBundleDisplayName</key><string>SKVOZA VOICE Clean (GigaAM v3)</string>
-  <key>CFBundleIdentifier</key><string>app.skvoza.voice</string>
-  <key>CFBundleExecutable</key><string>skvoza-voice-clean</string>
+  <key>CFBundleIdentifier</key><string>app.skvoza.voice.gigaam</string>
+  <key>CFBundleExecutable</key><string>skvoza-voice-clean-gigaam</string>
   <key>CFBundleIconFile</key><string>skvoza-voice-clean.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
