@@ -837,7 +837,7 @@ impl Art {
     }
     fn general_tab(&mut self, a: &App) {
         let tint = a.tint();
-        self.text("Язык речи", 28., 147., 15., 1, INK);
+        self.text("Язык речи", 28., 141., 15., 1, INK);
         self.cv.rect([28., 156., 420., 40.], 9., 0x101215);
         for (i, name) in LANGS.iter().enumerate() {
             self.choice(a, Action::Language(i), language(i), name, i == a.lang);
