@@ -9,3 +9,6 @@
 /.impeccable/
 /PRODUCT.md
 /DESIGN.md
+/models/*.onnx
+/models/*.onnx.part
+/models/vocab.txt

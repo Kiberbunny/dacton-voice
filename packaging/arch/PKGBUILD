@@ -2,11 +2,11 @@
 pkgname=skvoza-voice-clean
 pkgver=0.5.3
 pkgrel=1
-pkgdesc="SKVOZA VOICE CLEAN — локальная диктовка с TinyASR"
+pkgdesc="SKVOZA VOICE Clean (GigaAM v3) — локальная офлайн-диктовка"
 arch=('x86_64' 'aarch64')
 url="https://github.com/Kiberbunny/skvoza-voice-clean"
 license=('GPL-3.0-or-later')
-depends=('alsa-lib' 'dbus' 'libx11' 'libxtst' 'wl-clipboard' 'libnotify')
+depends=('alsa-lib' 'dbus' 'libx11' 'libxtst' 'wl-clipboard' 'libnotify' 'openssl')
 makedepends=('cargo' 'pkgconf')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/heads/main.tar.gz")
 sha256sums=('SKIP')

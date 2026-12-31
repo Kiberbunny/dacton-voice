@@ -96,14 +96,14 @@ impl Window {
             id,
             AtomEnum::WM_NAME,
             AtomEnum::STRING,
-            b"SKVOZA VOICE CLEAN - Settings",
+            b"SKVOZA VOICE Clean (GigaAM v3) - Settings",
         )?;
         c.change_property8(
             PropMode::REPLACE,
             id,
             atom(b"_NET_WM_NAME")?,
             utf8,
-            "SKVOZA VOICE CLEAN — Настройки диктовки".as_bytes(),
+            "SKVOZA VOICE Clean (GigaAM v3) — Настройки диктовки".as_bytes(),
         )?;
         let mark = ui::icon(48, false);
         let mut icon = vec![48, 48];

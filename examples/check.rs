@@ -15,7 +15,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .position(|l| *l == args[2])
         .ok_or("ru / en / uk")?;
     let t = std::time::Instant::now();
-    skvoza_voice_clean::models()?;
+    skvoza_voice_clean::ensure_model()?;
     eprintln!("Loaded in {:?}", t.elapsed());
     let t = std::time::Instant::now();
     let text = skvoza_voice_clean::transcribe(&input, spec.sample_rate, lang)?;

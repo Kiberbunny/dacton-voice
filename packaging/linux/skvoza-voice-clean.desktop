@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=SKVOZA VOICE CLEAN
-Comment=Локальная диктовка с TinyASR
+Name=SKVOZA VOICE Clean (GigaAM v3)
+Comment=Локальная офлайн-диктовка на GigaAM v3
 Exec=skvoza-voice-clean
 Icon=skvoza-voice-clean
 Terminal=false

@@ -1,11 +1,140 @@
 //! Shared speech pipeline for Windows, Linux and macOS.
+//!
+//! Recognition uses GigaAM v3 (int8 ONNX, e2e CTC with punctuation) loaded from
+//! an external `models/` directory. The embedded Silero VAD model trims silence
+//! before and after each phrase. If the GigaAM files are missing, they are
+//! downloaded automatically from Hugging Face on first launch.
 use flate2::read::GzDecoder;
-use std::{io::Read, sync::OnceLock, time::Instant};
-use tinyasr::{Event, Files, Models, Options, Session, Word};
+use std::{
+    fs::File,
+    io::{BufWriter, Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+use tinyasr::{Vad, VadState};
+use transcribe_rs::{SpeechModel, TranscribeOptions, onnx::Quantization, onnx::gigaam::GigaAMModel};
 
 pub const LANG: [&str; 3] = ["ru", "en", "uk"];
-pub const RATE: usize = tinyasr::SAMPLE_RATE as usize;
+pub const RATE: usize = 16_000;
 pub const LIMIT: usize = RATE * 300;
+pub const MODEL_FILE: &str = "model.int8.onnx";
+pub const VOCAB_FILE: &str = "vocab.txt";
+const MODEL_URL: &str =
+    "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc.int8.onnx";
+const VOCAB_URL: &str =
+    "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_ctc_vocab.txt";
+const VAD_CHUNK: usize = 512;
+const VAD_THRESHOLD: f32 = 0.35;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ModelStatus {
+    NotReady,
+    Downloading { received: u64, total: Option<u64> },
+    Ready(PathBuf),
+    Failed(String),
+}
+
+static STATUS: OnceLock<Mutex<ModelStatus>> = OnceLock::new();
+static PREPARE_LOCK: Mutex<()> = Mutex::new(());
+static PREPARE_STARTED: AtomicBool = AtomicBool::new(false);
+
+fn status_cell() -> &'static Mutex<ModelStatus> {
+    STATUS.get_or_init(|| Mutex::new(ModelStatus::NotReady))
+}
+
+fn set_status(status: ModelStatus) {
+    *status_cell().lock().unwrap_or_else(|e| e.into_inner()) = status;
+}
+
+/// Current model state for UI notifications.
+pub fn model_status() -> ModelStatus {
+    let current = status_cell().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    match current {
+        ModelStatus::NotReady => match locate_model_dir() {
+            Some(dir) => ModelStatus::Ready(dir),
+            None => ModelStatus::NotReady,
+        },
+        other => other,
+    }
+}
+
+fn data_models_dir() -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(root) = std::env::var_os("LOCALAPPDATA") {
+            return PathBuf::from(root).join("SKVOZA VOICE").join("models");
+        }
+        if let Some(root) = std::env::var_os("APPDATA") {
+            return PathBuf::from(root).join("SKVOZA VOICE").join("models");
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(root) = std::env::var_os("XDG_DATA_HOME") {
+            return PathBuf::from(root).join("skvoza-voice").join("models");
+        }
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home)
+                .join(".local/share/skvoza-voice/models");
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home)
+                .join("Library/Application Support/skvoza-voice/models");
+        }
+    }
+    PathBuf::from("models")
+}
+
+/// Directories checked for `model.int8.onnx` + `vocab.txt`.
+pub fn model_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(custom) = std::env::var_os("SKVOZA_MODELS_DIR") {
+        dirs.push(PathBuf::from(custom));
+    }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(parent) = exe.parent()
+    {
+        dirs.push(parent.join("models"));
+        dirs.push(parent.join("models").join("gigaam-v3"));
+    }
+    let data = data_models_dir();
+    dirs.push(data.join("gigaam-v3"));
+    dirs.push(data);
+    dirs.sort();
+    dirs.dedup();
+    // Keep the env override and the executable-local folders first.
+    if let Some(custom) = std::env::var_os("SKVOZA_MODELS_DIR") {
+        let custom = PathBuf::from(custom);
+        if let Some(pos) = dirs.iter().position(|p| *p == custom) {
+            let path = dirs.remove(pos);
+            dirs.insert(0, path);
+        }
+    }
+    dirs
+}
+
+fn download_dir() -> PathBuf {
+    if let Some(custom) = std::env::var_os("SKVOZA_MODELS_DIR") {
+        return PathBuf::from(custom);
+    }
+    data_models_dir()
+}
+
+fn complete(dir: &Path) -> bool {
+    dir.join(MODEL_FILE).is_file() && dir.join(VOCAB_FILE).is_file()
+}
+
+/// Returns the directory containing the GigaAM v3 int8 files, if present.
+pub fn locate_model_dir() -> Option<PathBuf> {
+    model_dirs().into_iter().find(|dir| complete(dir))
+}
 
 fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
     let mut buffer = Vec::new();
@@ -15,28 +144,197 @@ fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
     Ok(buffer)
 }
 
-fn load() -> Result<Models, String> {
-    let mut m = Models::load(Files {
-        asr: &unzip(include_bytes!("../models/en-ru-uk.tzf.gz"))?,
-        vad: &unzip(include_bytes!("../models/silero_vad.onnx.gz"))?,
-    })?;
-    m.set_threads(std::thread::available_parallelism().map_or(1, |n| n.get().min(4)));
-    // A single line is appropriate even in a chat or a terminal. Don't apply paragraph splitting.
-    Ok(m)
+fn append_part(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".part");
+    PathBuf::from(name)
 }
 
-pub fn models() -> Result<&'static Models, String> {
-    static MODEL: OnceLock<Result<Models, String>> = OnceLock::new();
-    MODEL.get_or_init(load).as_ref().map_err(Clone::clone)
-}
-
-fn append(dst: &mut String, words: &[Word]) {
-    for word in words {
-        if !dst.is_empty() && !word.join {
-            dst.push(' ');
+fn download_file(agent: &ureq::Agent, url: &str, dest: &Path) -> Result<(), String> {
+    let response = agent
+        .get(url)
+        .call()
+        .map_err(|e| format!("{e}"))?;
+    let total = response
+        .header("Content-Length")
+        .and_then(|v| v.parse::<u64>().ok());
+    let tmp = append_part(dest);
+    let mut file = BufWriter::new(
+        File::create(&tmp).map_err(|e| format!("не удалось создать {}: {e}", tmp.display()))?,
+    );
+    let mut reader = response.into_reader();
+    let mut buf = vec![0u8; 1024 * 1024];
+    let mut received = 0u64;
+    let mut reported = 0u64;
+    set_status(ModelStatus::Downloading { received: 0, total });
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| format!("ошибка загрузки модели: {e}"))?;
+        if n == 0 {
+            break;
         }
-        dst.push_str(&word.text);
+        file.write_all(&buf[..n])
+            .map_err(|e| format!("не удалось записать модель: {e}"))?;
+        received += n as u64;
+        if received - reported >= 1024 * 1024 {
+            reported = received;
+            set_status(ModelStatus::Downloading { received, total });
+        }
     }
+    file.flush()
+        .map_err(|e| format!("не удалось сохранить модель: {e}"))?;
+    drop(file);
+    std::fs::rename(&tmp, dest)
+        .map_err(|e| format!("не удалось переименовать {}: {e}", tmp.display()))?;
+    Ok(())
+}
+
+fn download_with_retry(agent: &ureq::Agent, url: &str, dest: &Path) -> Result<(), String> {
+    let mut last = String::new();
+    for attempt in 0..3 {
+        if attempt > 0 {
+            std::thread::sleep(Duration::from_secs(2));
+        }
+        match download_file(agent, url, dest) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                let _ = std::fs::remove_file(append_part(dest));
+                last = e;
+            }
+        }
+    }
+    Err(last)
+}
+
+/// Finds or downloads the GigaAM v3 int8 ONNX model + vocabulary.
+pub fn ensure_model() -> Result<PathBuf, String> {
+    let _guard = PREPARE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(dir) = locate_model_dir() {
+        set_status(ModelStatus::Ready(dir.clone()));
+        return Ok(dir);
+    }
+    let dir = download_dir();
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("не удалось создать папку моделей {}: {e}", dir.display()))?;
+    let agent = ureq::AgentBuilder::new()
+        .user_agent(concat!("skvoza-voice-clean/", env!("CARGO_PKG_VERSION")))
+        .timeout_connect(Duration::from_secs(30))
+        .timeout_read(Duration::from_secs(60))
+        .build();
+    set_status(ModelStatus::Downloading {
+        received: 0,
+        total: None,
+    });
+    let result: Result<PathBuf, String> = (|| {
+        let vocab = dir.join(VOCAB_FILE);
+        if !vocab.is_file() {
+            download_with_retry(&agent, VOCAB_URL, &vocab)
+                .map_err(|e| format!("Не удалось скачать словарь GigaAM v3: {e}"))?;
+        }
+        let model = dir.join(MODEL_FILE);
+        if !model.is_file() {
+            download_with_retry(&agent, MODEL_URL, &model)
+                .map_err(|e| format!("Не удалось скачать модель GigaAM v3: {e}"))?;
+        }
+        Ok(dir.clone())
+    })();
+    match result {
+        Ok(dir) if complete(&dir) => {
+            set_status(ModelStatus::Ready(dir.clone()));
+            Ok(dir)
+        }
+        Ok(_) => {
+            let e = "Файлы модели GigaAM v3 загружены не полностью".to_string();
+            set_status(ModelStatus::Failed(e.clone()));
+            Err(e)
+        }
+        Err(e) => {
+            set_status(ModelStatus::Failed(e.clone()));
+            Err(e)
+        }
+    }
+}
+
+/// Starts the first-launch model download once in the background.
+pub fn start_model_prepare() -> bool {
+    if let Some(dir) = locate_model_dir() {
+        set_status(ModelStatus::Ready(dir));
+        return false;
+    }
+    if PREPARE_STARTED.swap(true, Ordering::AcqRel) {
+        return false;
+    }
+    let spawned = std::thread::Builder::new()
+        .name("model-download".into())
+        .spawn(|| {
+            let _ = ensure_model();
+        })
+        .is_ok();
+    if !spawned {
+        PREPARE_STARTED.store(false, Ordering::Release);
+    }
+    spawned
+}
+
+fn load_vad() -> Result<&'static Vad, String> {
+    static VAD: OnceLock<Result<Vad, String>> = OnceLock::new();
+    VAD.get_or_init(|| {
+        let bytes = unzip(include_bytes!("../models/silero_vad.onnx.gz"))?;
+        Vad::from_onnx(&bytes).map_err(|e| e.to_string())
+    })
+    .as_ref()
+    .map_err(Clone::clone)
+}
+
+/// Trims silence before and after the phrase using embedded Silero VAD.
+fn trim_silence(samples: &[f32]) -> Result<Vec<f32>, String> {
+    if samples.is_empty() {
+        return Ok(Vec::new());
+    }
+    let vad = load_vad()?;
+    let mut state = VadState::new();
+    let chunks = samples.len().div_ceil(VAD_CHUNK);
+    let mut active = vec![false; chunks];
+    let mut buf = [0.0f32; VAD_CHUNK];
+    for (i, chunk) in samples.chunks(VAD_CHUNK).enumerate() {
+        buf.fill(0.0);
+        buf[..chunk.len()].copy_from_slice(chunk);
+        let p = vad.chunk(&mut state, &buf);
+        active[i] = p >= VAD_THRESHOLD;
+    }
+    let Some(first) = active.iter().position(|v| *v) else {
+        return Ok(Vec::new());
+    };
+    let last = active.iter().rposition(|v| *v).unwrap_or(first);
+    // Keep a small context margin around the detected speech.
+    let start = first * VAD_CHUNK;
+    let end = ((last + 1) * VAD_CHUNK).min(samples.len());
+    let margin = RATE / 5; // 200 ms
+    let start = start.saturating_sub(margin);
+    let end = (end + margin).min(samples.len());
+    Ok(samples[start..end].to_vec())
+}
+
+fn load_model() -> Result<&'static Mutex<Option<GigaAMModel>>, String> {
+    static ENGINE: OnceLock<Mutex<Option<GigaAMModel>>> = OnceLock::new();
+    Ok(ENGINE.get_or_init(|| Mutex::new(None)))
+}
+
+fn recognize(samples: &[f32]) -> Result<String, String> {
+    let dir = ensure_model()?;
+    let engine = load_model()?;
+    let mut guard = engine.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        let model = GigaAMModel::load(&dir, &Quantization::Int8)
+            .map_err(|e| format!("Не удалось загрузить GigaAM v3: {e}"))?;
+        *guard = Some(model);
+    }
+    let model = guard.as_mut().expect("model loaded above");
+    let result = model
+        .transcribe_raw(samples, &TranscribeOptions::default())
+        .map_err(|e| format!("Ошибка распознавания GigaAM v3: {e}"))?;
+    Ok(one_line(&result.text))
 }
 
 fn one_line(text: &str) -> String {
@@ -48,68 +346,38 @@ fn one_line(text: &str) -> String {
         .collect()
 }
 
+/// Batch dictation session: accumulate the whole phrase, trim silence with
+/// Silero VAD, recognize with GigaAM v3 and return the final text.
 pub struct Speech {
-    session: Session<'static>,
-    committed: String,
-    preview: String,
+    samples: Vec<f32>,
 }
 
 impl Speech {
     pub fn new(lang: usize) -> Result<Self, String> {
-        let start = Instant::now();
-        let options = Options {
-            clock: Some(Box::new(move || start.elapsed().as_secs_f64())),
-            ..Default::default()
-        };
-        let session = Session::new(
-            models()?,
-            LANG.get(lang).ok_or("Язык не поддерживается")?,
-            options,
-        )?;
+        if lang >= LANG.len() {
+            return Err("Язык не поддерживается".into());
+        }
         Ok(Self {
-            session,
-            committed: String::new(),
-            preview: String::new(),
+            samples: Vec::with_capacity(RATE * 10),
         })
     }
 
-    fn events(&mut self, events: Vec<Event>) {
-        for event in events {
-            match event {
-                Event::Commit(words) => {
-                    append(&mut self.committed, &words);
-                    self.preview.clone_from(&self.committed);
-                }
-                Event::Replace(words) => {
-                    self.committed.clear();
-                    append(&mut self.committed, &words);
-                    self.preview.clone_from(&self.committed);
-                }
-                Event::Partial { open, tail } => {
-                    self.preview.clone_from(&self.committed);
-                    append(&mut self.preview, &open);
-                    append(&mut self.preview, &tail);
-                }
-                Event::Eou { .. } => {}
-            }
-        }
-    }
-
     pub fn push(&mut self, mono16k: &[f32]) -> &str {
-        let events = self.session.push(mono16k);
-        self.events(events);
-        &self.preview
+        self.samples.extend_from_slice(mono16k);
+        ""
     }
 
-    /// Full text for revisable fields and the immutable prefix for append-only editors.
+    /// GigaAM v3 runs in batch mode, so there is no incremental preview.
     pub fn snapshot(&self) -> (String, String) {
-        (one_line(&self.preview), one_line(&self.committed))
+        (String::new(), String::new())
     }
 
-    pub fn finish(mut self) -> String {
-        let events = self.session.finish();
-        self.events(events);
-        one_line(&self.committed)
+    pub fn finish(self) -> Result<String, String> {
+        let trimmed = trim_silence(&self.samples)?;
+        if trimmed.is_empty() {
+            return Ok(String::new());
+        }
+        recognize(&trimmed)
     }
 }
 
@@ -196,7 +464,7 @@ pub fn transcribe(data: &[f32], rate: u32, lang: usize) -> Result<String, String
         speech.push(&cv.push(slice));
     }
     speech.push(&cv.flush());
-    Ok(speech.finish())
+    speech.finish()
 }
 
 #[cfg(test)]

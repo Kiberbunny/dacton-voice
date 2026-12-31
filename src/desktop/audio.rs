@@ -115,7 +115,6 @@ fn resolve_microphones() {
 pub enum Event {
     Ready,
     Level(f32),
-    Preview(String, String),
     Complete(Result<String, String>),
 }
 pub struct Recording {
@@ -192,7 +191,6 @@ fn listen(
     let _ = tx.send(Event::Ready);
     let mut speech = Speech::new(lang)?;
     let mut last_packet = Instant::now();
-    let mut previous = (String::new(), String::new());
     let mut n = 0;
     let mut buf = Vec::new();
     loop {
@@ -223,11 +221,6 @@ fn listen(
         // Send the level independently of transcript changes and before inference.
         let _ = tx.send(Event::Level(rms));
         speech.push(&buf);
-        let snap = speech.snapshot();
-        if snap != previous {
-            previous = snap.clone();
-            let _ = tx.send(Event::Preview(snap.0, snap.1));
-        }
         buf.clear();
         if n >= LIMIT {
             break;
@@ -245,7 +238,7 @@ fn listen(
     if !buf.is_empty() {
         speech.push(&buf);
     }
-    Ok(speech.finish())
+    speech.finish()
 }
 
 fn deliver(send: &SyncSender<Packet>, broken: &AtomicU8, samples: Vec<f32>) {

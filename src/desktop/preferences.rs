@@ -581,7 +581,7 @@ impl Art {
         v
     }
     fn header(&mut self, a: &App) {
-        self.text("SKVOZA VOICE CLEAN", 27., 36., 25., 2, INK);
+        self.text("SKVOZA VOICE Clean (GigaAM v3)", 27., 36., 19., 2, INK);
         self.cv.rect([28., 70., 420., 1.], 0., EDGE);
         self.link(a, Action::Dismiss, [432., 11., 32., 32.]);
         self.cv.line(&[(443., 22.), (453., 32.)], 1.6, SECONDARY);
@@ -1050,7 +1050,7 @@ mod tests {
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         assert_eq!(
             input(&mut a, Input::Activate, 0., 0.),
-            Some(Action::Live(false))
+            Some(Action::Live(true))
         );
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         for on in [true, false] {

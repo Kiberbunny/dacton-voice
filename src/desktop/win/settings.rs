@@ -152,7 +152,7 @@ impl Window {
             let hwnd = CreateWindowExW(
                 WS_EX_TOOLWINDOW,
                 CLASS,
-                w!("SKVOZA VOICE CLEAN — Настройки диктовки"),
+                w!("SKVOZA VOICE Clean (GigaAM v3) — Настройки диктовки"),
                 WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME,
                 0,
                 0,

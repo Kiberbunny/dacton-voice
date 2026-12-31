@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/gigaam-v3]
     tags: ['v*']
   workflow_dispatch:
 
@@ -25,10 +25,11 @@ jobs:
         run: |
           mkdir -p dist
           cp target/x86_64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/SKVOZA-VOICE-Windows-x64.exe
+          cp target/x86_64-pc-windows-msvc/release/DirectML.dll dist/DirectML.dll
       - uses: actions/upload-artifact@v4
         with:
           name: voice-windows-x64
-          path: dist/SKVOZA-VOICE-Windows-x64.exe
+          path: dist/*
           if-no-files-found: error
 
   windows-arm64:
@@ -46,10 +47,11 @@ jobs:
         run: |
           mkdir -p dist
           cp target/aarch64-pc-windows-msvc/release/skvoza-voice-clean.exe dist/SKVOZA-VOICE-Windows-ARM64.exe
+          cp target/aarch64-pc-windows-msvc/release/DirectML.dll dist/DirectML.dll
       - uses: actions/upload-artifact@v4
         with:
           name: voice-windows-arm64
-          path: dist/SKVOZA-VOICE-Windows-ARM64.exe
+          path: dist/*
           if-no-files-found: error
 
   linux-x64:
@@ -60,7 +62,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev squashfs-tools
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev libssl-dev squashfs-tools
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
@@ -98,7 +100,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev squashfs-tools
+          sudo apt-get install -y build-essential pkg-config libasound2-dev libdbus-1-dev libx11-dev libxtst-dev libssl-dev squashfs-tools
       - uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked

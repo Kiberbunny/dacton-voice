@@ -285,7 +285,7 @@ impl Mac {
                 img.setSize(NSSize::new(18., 18.));
                 img.setTemplate(true);
                 button.setImage(Some(&img));
-                button.setToolTip(Some(ns_string!("SKVOZA VOICE CLEAN")));
+                button.setToolTip(Some(ns_string!("SKVOZA VOICE Clean (GigaAM v3)")));
             }
         }
         let manager = GlobalHotKeyManager::new().map_err(|e| e.to_string())?;

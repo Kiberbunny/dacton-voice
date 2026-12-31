@@ -137,7 +137,7 @@ fn settings(s: &str) -> (usize, usize, bool) {
             .filter(|v| *v < 3)
             .unwrap_or(0)
     };
-    (next(), next(), it.next() != Some("0"))
+    (next(), next(), it.next() == Some("1"))
 }
 
 fn option<'a>(data: &'a str, name: &str) -> Option<&'a str> {
@@ -249,11 +249,9 @@ impl App {
         let key = custom_key(&data).unwrap_or_else(|| preset(legacy));
         let bound = !wayland && os.bind(key);
         let t = Instant::now();
-        let _ = std::thread::Builder::new()
-            .stack_size(12 * 1024 * 1024)
-            .spawn(|| {
-                let _ = skvoza_voice_clean::models();
-            });
+        if !cfg!(test) {
+            let _ = skvoza_voice_clean::start_model_prepare();
+        }
         let mut app = Self {
             pinned: stored_position(&data),
             drag: None,
@@ -675,8 +673,56 @@ impl App {
         self.message(reason, recover);
     }
 
+    #[cfg(not(test))]
+    fn poll_model(&mut self) {
+        use skvoza_voice_clean::{ModelStatus, model_status};
+        let notice = match model_status() {
+            ModelStatus::NotReady => {
+                Some("Модель GigaAM v3 не найдена. Загрузка начнётся автоматически.".to_string())
+            }
+            ModelStatus::Downloading { received, total } => Some(match total {
+                Some(total) if total > 0 => format!(
+                    "Загрузка модели GigaAM v3… {}%",
+                    (received.min(total) * 100 / total)
+                ),
+                _ => format!(
+                    "Загрузка модели GigaAM v3… {} МБ",
+                    received / (1024 * 1024)
+                ),
+            }),
+            ModelStatus::Ready(_) => None,
+            ModelStatus::Failed(e) => Some(format!("Модель GigaAM v3 не загружена: {e}")),
+        };
+        let is_model = |s: &str| {
+            s.is_empty()
+                || s.starts_with("Загрузка модели GigaAM")
+                || s.starts_with("Модель GigaAM")
+                || s.starts_with("Не удалось скачать")
+        };
+        match notice {
+            Some(text) => {
+                if is_model(&self.status) && self.status != text {
+                    self.status = text;
+                    self.dirty = true;
+                }
+            }
+            None => {
+                if !self.status.is_empty()
+                    && (self.status.starts_with("Загрузка модели GigaAM")
+                        || self.status.starts_with("Модель GigaAM")
+                        || self.status.starts_with("Не удалось скачать"))
+                {
+                    self.status.clear();
+                    self.dirty = true;
+                }
+            }
+        }
+    }
+
     fn tick(&mut self, os: &mut impl System) {
         self.collect_sources();
+        #[cfg(not(test))]
+        self.poll_model();
         if self.last_time.elapsed() > Duration::from_secs(300) && !self.last_text.is_empty() {
             self.last_text.clear();
             self.dirty = true;
@@ -701,10 +747,6 @@ impl App {
                 Event::Ready if self.mode == Mode::Opening => self.mode(Mode::Live),
                 Event::Ready => {}
                 Event::Level(rms) => self.meter.sample(rms, Instant::now()),
-                Event::Preview(t, c) => {
-                    self.draft = t;
-                    self.confirmed = c;
-                }
                 Event::Complete(result) => {
                     self.recording = None;
                     match result {
@@ -935,6 +977,7 @@ mod tests {
     fn edits_are_live_and_only_verified_text_changes() {
         let (mut a, mut os) = pending();
         a.pending = false;
+        a.live = true;
         a.mode(Mode::Live);
         a.input = InputMode::Editable;
         a.draft = "Пре".into();
@@ -953,6 +996,7 @@ mod tests {
     fn delayed_editor_keeps_latest_hypothesis() {
         let (mut a, mut os) = pending();
         a.pending = false;
+        a.live = true;
         a.mode(Mode::Live);
         a.input = InputMode::Editable;
         a.draft = "Скоро".into();
@@ -1021,7 +1065,7 @@ mod tests {
         if let Some(delivered) = queued.take() {
             os.typed = delivered;
         }
-        a.last_text = speech.finish();
+        a.last_text = speech.finish().unwrap();
         a.pending = true;
         a.last_write = Some(Instant::now() - Duration::from_millis(400));
         a.recheck_at = None;
@@ -1114,6 +1158,7 @@ mod tests {
     fn append_only_is_monotonic_and_keeps_final_punctuation() {
         let (mut a, mut os) = pending();
         a.pending = false;
+        a.live = true;
         a.mode(Mode::Live);
         a.draft = "Превет, ми".into();
         a.tick(&mut os);
@@ -1132,15 +1177,15 @@ mod tests {
     fn menu_and_default_settings() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
-        assert!(a.live && a.lang == 0 && a.key == preset(0) && a.mode == Mode::Hidden);
+        assert!(!a.live && a.lang == 0 && a.key == preset(0) && a.mode == Mode::Hidden);
         assert!(matches!(
             a.menu().first(),
             Some(Menu::Item(_, Action::Settings, _))
         ));
         a.act(Action::Language(1), &mut os);
         a.act(Action::Key(preset(2)), &mut os);
-        a.act(Action::Live(false), &mut os);
-        assert!(a.lang == 1 && a.key == preset(2) && !a.live);
+        a.act(Action::Live(true), &mut os);
+        assert!(a.lang == 1 && a.key == preset(2) && a.live);
         a.mode(Mode::Live);
         a.act(Action::Language(0), &mut os);
         assert_eq!(a.lang, 1);
@@ -1198,8 +1243,9 @@ mod tests {
     }
     #[test]
     fn invalid_settings() {
-        assert_eq!(settings("2 999"), (2, 0, true));
-        assert_eq!(settings("-1 ?"), (0, 0, true));
+        assert_eq!(settings("2 999"), (2, 0, false));
+        assert_eq!(settings("-1 ?"), (0, 0, false));
         assert_eq!(settings("1 2 0"), (1, 2, false));
+        assert_eq!(settings("1 2 1"), (1, 2, true));
     }
 }

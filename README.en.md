@@ -1,8 +1,8 @@
-# SKVOZA VOICE CLEAN
+# SKVOZA VOICE Clean (GigaAM v3)
 
 **English** · [Русский](README.md)
 
-Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE CLEAN types into the active text field on Windows and Linux. The bundled [TinyASR](https://github.com/dkaraush/tinyasr) model recognizes Russian, English and Ukrainian on your CPU. Dictation works offline.
+Press **Ctrl + Shift + Space**, speak, then press the shortcut again. SKVOZA VOICE Clean (GigaAM v3) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's **GigaAM v3 (`int8` ONNX, e2e CTC)** model with punctuation. The embedded Silero VAD detector trims silence before and after the phrase. The GigaAM model lives in an external `models/` folder and is downloaded automatically on first launch; after that, dictation works offline.
 
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
@@ -17,14 +17,14 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | Linux · x64 | binary, `.deb` and AppImage |
 | Linux · ARM64 | binary, `.deb` and AppImage |
 
-On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x SKVOZA-VOICE-Linux-*.AppImage`.
+On Windows, download `DirectML.dll` from the release and keep it next to the EXE (required by ONNX Runtime). On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x SKVOZA-VOICE-Linux-*.AppImage`.
 
 ## First dictation
 
-1. Open SKVOZA VOICE CLEAN. Settings appear on first launch. The interface is in Russian. Select your microphone and speech language under **Язык речи**. The default is Russian.
+1. Open SKVOZA VOICE Clean (GigaAM v3). Settings appear on first launch and the GigaAM v3 model (~215 MB) downloads in the background into the app data folder. Wait for the download, choose your microphone and check the shortcut. The interface is in Russian.
 2. Close settings with **Esc** or the close button. The app stays in the system tray.
 3. Place the caret where you want the text. Press and release **Ctrl + Shift + Space**. Wait for the microphone and timer, then speak. Keep the same field focused.
-4. Press the shortcut again or click the stop button. The app finishes the last words and leaves the text in the field. It does not press Enter.
+4. Press the shortcut again or click the stop button. GigaAM v3 recognizes the whole phrase, adds punctuation and inserts the finished text. The app does not press Enter.
 
 Drag the dots or level meter to move the indicator. The app remembers the position. Click **К курсору** in settings to put it back by the cursor. To cancel, press Esc or right-click the indicator. Text already entered can remain if the editor cannot verify it. On Wayland, use `skvoza-voice-clean --cancel`.
 
@@ -32,23 +32,23 @@ Drag the dots or level meter to move the indicator. The app remembers the positi
 
 Click the tray icon to reopen settings. Changes apply immediately. Right-click for quick actions and **Выйти** (Quit).
 
-![SKVOZA VOICE CLEAN settings](docs/panel.png)
+![SKVOZA VOICE Clean (GigaAM v3) settings](docs/panel.png)
 
 | Control | What it does |
 | --- | --- |
 | Микрофон | Follow the system input or pick a specific device. If a selected device is disconnected, reconnect it or switch back to the system input. |
-| Язык речи | Choose Russian, English or Ukrainian. |
+| Язык речи | Language selector. GigaAM v3 recognizes Russian; the switch is kept for compatibility. |
 | Горячие клавиши | Click the shortcut and press a new combination. Esc cancels and Backspace restores the default. If registration fails, the old shortcut stays active. On Wayland, use the desktop shortcut dialog. |
-| Вводить по ходу речи | Enter text as you speak or wait until recording stops. |
+| Вводить по ходу речи | Off by default: batch mode recognizes and inserts the whole phrase after recording stops. |
 | Предлагать копирование | Show a copy prompt when automatic typing fails. Off by default, including after an update. Available on systems with a floating indicator. Click **Скопировать диктовку** to copy or × to dismiss. The prompt closes after copying or after 15 seconds. |
 | Запускать при входе в систему | Start at login for your user account. Off by default. Turn it off before moving the app and back on from the new location. |
 | Цвет акцента | Select a preset or type a six-digit hex color for the controls and recording indicator. |
 
 ## Windows 10 and 11 · x64 and ARM64
 
-Run the downloaded EXE or extract the ZIP and open **SKVOZA VOICE CLEAN.exe**. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
+Extract the ZIP, keep `DirectML.dll` next to **skvoza-voice-clean.exe** and run it. Builds are available for x64 and ARM64. No installation or administrator privileges are required. Allow desktop apps to use your microphone. Normal dictation leaves the clipboard intact.
 
-In compatible UI Automation fields, including Chromium editors, SKVOZA VOICE CLEAN verifies the text before the caret and corrects the ending without selecting a word. A change of focus, a manual selection or a mismatch stops automatic replacement.
+GigaAM v3 works in batch mode: after you stop recording, Silero VAD trims silence, the completed phrase is recognized and inserted as a whole. In compatible UI Automation fields, including Chromium editors, the app verifies the text before the caret before inserting it. A change of focus, a manual selection or a mismatch stops automatic replacement.
 
 To update, quit from the tray, replace the EXE and launch it again. Keep the same filename and location if you use launch at login.
 
@@ -67,7 +67,7 @@ cd packaging/arch
 makepkg -si
 ```
 
-After installation, the app appears in the application menu as **SKVOZA VOICE CLEAN** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
+After installation, the app appears in the application menu as **SKVOZA VOICE Clean (GigaAM v3)** and can be launched with `skvoza-voice-clean`. You can also extract an archive and run `./skvoza-voice-clean`. For settings without a tray icon, run `skvoza-voice-clean --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
 **X11.** The app uses XTEST to paste confirmed phrases with Ctrl + V. This replaces the contents of the system clipboard. Use the tray's copy action for editors with a different paste shortcut.
 
@@ -75,7 +75,7 @@ After installation, the app appears in the application menu as **SKVOZA VOICE CL
 
 ## Privacy and text entry
 
-The microphone opens when you start recording. A session lasts up to about five minutes. The app keeps the latest transcript in memory for up to five minutes for the copy action. It does not archive recordings or transcripts on disk. Your editor and clipboard manager may keep their own history.
+The microphone opens when you start recording. A session lasts up to about five minutes. The app keeps the latest transcript in memory for up to five minutes for the copy action. It does not archive recordings or transcripts on disk. On first launch it downloads the GigaAM v3 model files from Hugging Face; after that, recognition is fully offline. Your editor and clipboard manager may keep their own history.
 
 In compatible Windows fields, the app reads the active text to check the caret and safely revise recent words. Other editors may receive only confirmed phrases. If verification fails, copy the last dictation from the tray and review any text already typed before pasting. A selection can be replaced by the first insertion. Avoid dictating into password fields.
 
@@ -83,12 +83,12 @@ On Windows, the app gives the editor up to 1.2 seconds to reflect its last edit.
 
 ## Build and test
 
-Install stable Rust. On Windows, install the MSVC build tools and Windows SDK. The repository includes both models. Cargo needs network access to fetch dependencies on the first build.
+Install stable Rust. On Windows, install the MSVC build tools and Windows SDK. The repository contains the embedded Silero VAD model; GigaAM v3 (`int8` ONNX) is downloaded into an external `models/` folder. Cargo needs network access to fetch dependencies on the first build. On Linux install `build-essential`, `pkg-config`, `libasound2-dev`, `libdbus-1-dev`, `libx11-dev`, `libxtst-dev` and `libssl-dev`.
 
 ```sh
 cargo build --release --locked
 cargo test --release --locked
-cargo run --release --example check -- sample.wav en
+cargo run --release --example check -- sample.wav ru
 ```
 
 To build a `.deb` package, install `cargo-deb`, build the binary and package it:
@@ -102,4 +102,4 @@ For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, inst
 
 ## License
 
-SKVOZA VOICE CLEAN is released under [GPL-3.0-or-later](LICENSE). It includes [TinyASR at revision 39021c5](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b), `en-ru-uk.tzf.gz` and `silero_vad.onnx.gz`. See the [upstream model and training data notes](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md) and [third-party notices](THIRD-PARTY.txt).
+SKVOZA VOICE Clean (GigaAM v3) is released under [GPL-3.0-or-later](LICENSE). Speech recognition uses the **GigaAM v3 (`int8` ONNX, e2e CTC)** model from [istupakov/gigaam-v3-onnx](https://huggingface.co/istupakov/gigaam-v3-onnx); model files are downloaded into an external `models/` folder and are not bundled in the binary. ONNX inference uses [transcribe-rs](https://github.com/cjpais/transcribe-rs) and ONNX Runtime. Only `silero_vad.onnx.gz` (Silero VAD) and the TinyASR VAD parser are embedded. See [third-party notices](THIRD-PARTY.txt).
