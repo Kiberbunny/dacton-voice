@@ -24,11 +24,11 @@ type Area = [f32; 4];
 const PALETTE: [u32; 7] = [
     MINT, 0x71d6ff, 0x91aaff, 0xc3a3ff, 0xff94be, 0xffaa79, 0xffda73,
 ];
-const INPUT: Area = [28., 226., 420., 38.];
-const HOTKEY: Area = [194., 272., 254., 38.];
+const INPUT: Area = [28., 236., 420., 38.];
+const HOTKEY: Area = [194., 282., 254., 38.];
 const TABS: [Area; 2] = [[28., 80., 204., 38.], [244., 80., 204., 38.]];
-const LIVE_ROW: Area = [26., 320., 424., 44.];
-const COPY_ROW: Area = [26., 364., 424., 44.];
+const LIVE_ROW: Area = [26., 330., 424., 44.];
+const COPY_ROW: Area = [26., 374., 424., 44.];
 const SOUND_ROW: Area = [26., 136., 424., 56.];
 const CARD_TOP: f32 = 208.;
 const CARD_HEIGHT: f32 = 210.;
@@ -42,7 +42,7 @@ fn base_height(a: &App) -> u32 {
     }
 }
 fn palette_y(a: &App) -> f32 {
-    base_height(a) as f32 - 74.
+    base_height(a) as f32 - 64.
 }
 fn chip(i: usize, y: f32) -> Area {
     [24. + i as f32 * 40., y - 20., 36., 40.]
@@ -187,7 +187,7 @@ pub fn height(a: &App) -> u32 {
         }
 }
 fn language(i: usize) -> Area {
-    [32. + 138. * i as f32, 151., 136., 36.]
+    [32. + 138. * i as f32, 158., 136., 36.]
 }
 fn controls(a: &App) -> Vec<(Action, Area)> {
     use Action::*;
@@ -197,10 +197,10 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
         for i in first..(first + VISIBLE).min(a.sources.len()) {
             list.push((
                 SelectMic(i),
-                [32., 274. + (i - first) as f32 * 42., 412., 42.],
+                [32., 284. + (i - first) as f32 * 42., 412., 42.],
             ));
         }
-        let y = 274. + (a.sources.len() - first).min(VISIBLE) as f32 * 42.;
+        let y = 284. + (a.sources.len() - first).min(VISIBLE) as f32 * 42.;
         if first > 0 {
             list.push((PrevPage, [350., y, 44., 34.]));
         }
@@ -238,9 +238,9 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if a.pinned.is_some() && a.has_strip {
         list.push((ResetPosition, [323., y + 33. + extra(a) as f32, 126., 37.]));
     }
-    let y = height(a) as f32 - 41.;
+    let y = height(a) as f32 - 36.;
     list.extend([
-        (Quit, [359., y + 1., 99., 38.]),
+        (Quit, [359., y, 99., 34.]),
         (Dismiss, [428., 8., 40., 38.]),
     ]);
     list
@@ -682,7 +682,7 @@ impl Art {
     }
     fn mic_selector(&mut self, a: &App) {
         let open = matches!(a.prefs.edit, Edit::Mics(_));
-        self.text("Микрофон", 28., 211., 15., 1, INK);
+        self.text("Микрофон", 28., 221., 15., 1, INK);
         self.field(a, Action::Microphones, INPUT, open);
         let device = a.sources.iter().find(|d| d.id == a.source.id);
         let missing = device.is_none() && !a.source.id.is_empty() && a.fetching.is_none();
@@ -698,20 +698,20 @@ impl Art {
         let tint = if missing { WARNING } else { a.tint() };
         for (i, h) in [2., 5., 8., 4., 2.].into_iter().enumerate() {
             let x = 43. + i as f32 * 3.5;
-            self.cv.line(&[(x, 245. - h), (x, 245. + h)], 1.9, tint);
+            self.cv.line(&[(x, 255. - h), (x, 255. + h)], 1.9, tint);
         }
         let text = self.fit(&name, 14., 0, 339.);
         self.text(
             &text,
             70.,
-            245.,
+            255.,
             14.,
             0,
             if missing { WARNING } else { INK },
         );
         let d = if open { -2. } else { 2. };
         self.cv.line(
-            &[(419., 245. - d), (424., 245. + d), (429., 245. - d)],
+            &[(419., 255. - d), (424., 255. + d), (429., 255. - d)],
             1.6,
             SECONDARY,
         );
@@ -726,7 +726,7 @@ impl Art {
         let h = 8. + 42. * rows as f32 + if n > VISIBLE { 34. } else { 0. };
         // Outside the picker a click only dismisses it. Subdue the controls it covers.
         let width = self.cv.pix.width() as usize;
-        let edge = (267. * self.cv.s) as usize;
+        let edge = (277. * self.cv.s) as usize;
         for row in self
             .cv
             .pix
@@ -740,12 +740,12 @@ impl Art {
                 }
             }
         }
-        let bottom = 270. + h;
+        let bottom = 280. + h;
         let clear_to = (bottom + 4.).min(height(a) as f32 - 60.);
         self.cv
-            .rect([26., 269., 424., (clear_to - 269.).max(1.)], 0., PAPER);
-        self.cv.rect([28., 270., 420., h], 9., 0x50565c);
-        self.cv.rect([29., 271., 418., h - 2.], 8., 0x222529);
+            .rect([26., 279., 424., (clear_to - 279.).max(1.)], 0., PAPER);
+        self.cv.rect([28., 280., 420., h], 9., 0x50565c);
+        self.cv.rect([29., 281., 418., h - 2.], 8., 0x222529);
         if n == 0 {
             self.text(
                 if a.fetching.is_some() {
@@ -754,7 +754,7 @@ impl Art {
                     "Не удалось получить список"
                 },
                 44.,
-                295.,
+                305.,
                 14.,
                 0,
                 SECONDARY,
@@ -763,7 +763,7 @@ impl Art {
         }
         for (row, d) in a.sources.iter().skip(first).take(VISIBLE).enumerate() {
             let i = first + row;
-            let y = 295. + row as f32 * 42.;
+            let y = 305. + row as f32 * 42.;
             let selected = d.id == a.source.id;
             let hovered = a.prefs.over == Some(Action::SelectMic(i));
             if hovered || (i == current && !matches!(a.prefs.over, Some(Action::SelectMic(_)))) {
@@ -785,7 +785,7 @@ impl Art {
             self.text(&t, 68., y, 14., 0, if selected { a.tint() } else { INK });
         }
         if n > VISIBLE {
-            let y = 274. + rows as f32 * 42. + 17.;
+            let y = 284. + rows as f32 * 42. + 17.;
             self.text(
                 &format!("{}–{} из {}", first + 1, (first + VISIBLE).min(n), n),
                 45.,
@@ -837,13 +837,13 @@ impl Art {
     }
     fn general_tab(&mut self, a: &App) {
         let tint = a.tint();
-        self.text("Язык речи", 28., 140., 15., 1, INK);
-        self.cv.rect([28., 149., 420., 40.], 9., 0x101215);
+        self.text("Язык речи", 28., 147., 15., 1, INK);
+        self.cv.rect([28., 156., 420., 40.], 9., 0x101215);
         for (i, name) in LANGS.iter().enumerate() {
             self.choice(a, Action::Language(i), language(i), name, i == a.lang);
         }
         self.mic_selector(a);
-        self.text("Горячие клавиши", 28., 282., 15., 1, INK);
+        self.text("Горячие клавиши", 28., 292., 15., 1, INK);
         let capturing = a.prefs.capturing();
         self.text(
             if capturing {
@@ -852,7 +852,7 @@ impl Art {
                 "Старт и остановка"
             },
             28.,
-            302.,
+            312.,
             13.,
             0,
             SECONDARY,
@@ -871,7 +871,7 @@ impl Art {
             self.text(
                 &value,
                 207.,
-                291.,
+                301.,
                 size,
                 3,
                 if a.bound || a.portal_label.is_some() {
@@ -882,31 +882,31 @@ impl Art {
             );
             self.cv.line(
                 &[
-                    (420., 294.),
-                    (429., 285.),
-                    (432., 288.),
-                    (423., 297.),
-                    (419., 298.),
-                    (420., 294.),
+                    (420., 304.),
+                    (429., 295.),
+                    (432., 298.),
+                    (423., 307.),
+                    (419., 308.),
+                    (420., 304.),
                 ],
                 1.45,
                 SECONDARY,
             );
-            self.cv.line(&[(427., 287.), (430., 290.)], 1.35, SECONDARY);
+            self.cv.line(&[(427., 297.), (430., 300.)], 1.35, SECONDARY);
         }
-        self.cv.rect([28., 319., 420., 1.], 0., EDGE);
+        self.cv.rect([28., 329., 420., 1.], 0., EDGE);
         if a.wayland {
-            self.text("Вставка из буфера обмена", 28., 335., 15., 1, INK);
+            self.text("Вставка из буфера обмена", 28., 345., 15., 1, INK);
             self.text(
                 "После диктовки нажмите Ctrl + V.",
                 28.,
-                355.,
+                365.,
                 13.,
                 0,
                 SECONDARY,
             );
         } else {
-            self.text("Вводить по ходу речи", 28., 335., 15., 1, INK);
+            self.text("Вводить по ходу речи", 28., 345., 15., 1, INK);
             self.text(
                 if a.live {
                     "Слова появляются прямо в поле ввода."
@@ -914,15 +914,15 @@ impl Art {
                     "Вся фраза вводится после остановки."
                 },
                 28.,
-                355.,
+                365.,
                 13.,
                 0,
                 SECONDARY,
             );
-            self.switch(a, Action::Live(!a.live), a.live, 344.);
+            self.switch(a, Action::Live(!a.live), a.live, 354.);
         }
         if a.has_strip {
-            self.text("Предлагать копирование", 28., 379., 15., 1, INK);
+            self.text("Предлагать копирование", 28., 389., 15., 1, INK);
             self.text(
                 if a.wayland {
                     "Если не удалось скопировать диктовку."
@@ -930,12 +930,12 @@ impl Art {
                     "Если текст не удалось ввести в поле."
                 },
                 28.,
-                399.,
+                409.,
                 13.,
                 0,
                 SECONDARY,
             );
-            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 388.);
+            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 398.);
         }
         let y = palette_y(a);
         self.text("Запускать при входе в систему", 28., y - 95., 15., 1, INK);
@@ -1069,9 +1069,9 @@ impl Art {
         }
     }
     fn footer(&mut self, a: &App) {
-        let y = height(a) as f32 - 21.;
-        self.cv.rect([0., y - 27., 476., 1.], 0., EDGE);
-        self.link(a, Action::Quit, [359., y - 19., 99., 38.]);
+        let y = height(a) as f32 - 20.;
+        self.cv.rect([0., y - 18., 476., 1.], 0., EDGE);
+        self.link(a, Action::Quit, [359., y - 16., 99., 34.]);
         self.text("Выйти", 373., y, 14., 1, SECONDARY);
         self.cv.line(
             &[
@@ -1132,7 +1132,7 @@ mod tests {
         assert_eq!(act, Action::Tab(0));
         a.act(act, &mut os);
         assert_eq!(a.tab, 0);
-        let act = click(&mut a, 238., 169.).unwrap();
+        let act = click(&mut a, 238., 176.).unwrap();
         assert_eq!(act, Action::Language(1));
         a.act(act, &mut os);
         assert_eq!(a.lang, 1);
@@ -1196,8 +1196,8 @@ mod tests {
         a.act(Action::Settings, &mut os);
         a.pinned = Some((78, 120));
         assert_eq!(height(&a), BASE + 48);
-        input(&mut a, Input::Down, 401., 564.);
-        let reset = input(&mut a, Input::Up, 401., 564.).unwrap();
+        input(&mut a, Input::Down, 401., 574.);
+        let reset = input(&mut a, Input::Up, 401., 574.).unwrap();
         assert_eq!(reset, Action::ResetPosition);
         a.act(reset, &mut os);
         assert!(a.pinned.is_none());
@@ -1212,14 +1212,14 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 420., 388.).unwrap();
+        let act = click(&mut a, 420., 398.).unwrap();
         assert_eq!(act, Action::CopyPrompt(true));
         a.act(act, &mut os);
         assert!(a.copy_prompt && !a.login);
-        let act = click(&mut a, 164., 526.).unwrap();
+        let act = click(&mut a, 164., 536.).unwrap();
         a.act(act, &mut os);
         assert_eq!(a.accent, PALETTE[3]);
-        assert!(click(&mut a, 376., 528.).is_none());
+        assert!(click(&mut a, 376., 538.).is_none());
         for v in b"1100AA" {
             if let Some(action) = input(
                 &mut a,
@@ -1235,7 +1235,7 @@ mod tests {
         }
         assert_eq!(a.accent, 0x1100aa);
         assert!(luminance(a.tint()) >= 0.36);
-        let act = click(&mut a, 420., 431.).unwrap();
+        let act = click(&mut a, 420., 441.).unwrap();
         a.act(act, &mut os);
         assert!(a.login);
         a.sources = (0..9)
@@ -1244,10 +1244,10 @@ mod tests {
                 name: format!("Mic {i}"),
             })
             .collect();
-        let action = click(&mut a, 400., 245.).unwrap();
+        let action = click(&mut a, 400., 255.).unwrap();
         a.act(action, &mut os);
-        assert!(click(&mut a, 420., 502.).is_none());
-        let action = click(&mut a, 74., 337.).unwrap();
+        assert!(click(&mut a, 420., 512.).is_none());
+        let action = click(&mut a, 74., 347.).unwrap();
         assert_eq!(action, Action::SelectMic(6));
         a.act(action, &mut os);
         assert_eq!(a.source.id, "6");
