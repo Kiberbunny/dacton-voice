@@ -18,6 +18,7 @@ install -Dm644 "$root/packaging/linux/dacton-voice-gigaam.desktop" "$appdir/dact
 install -Dm644 "$root/packaging/linux/dacton-voice-gigaam.desktop" "$appdir/usr/share/applications/dacton-voice-gigaam.desktop"
 install -Dm644 "$root/assets/dacton-voice.png" "$appdir/dacton-voice-gigaam.png"
 install -Dm644 "$root/assets/dacton-voice.png" "$appdir/usr/share/icons/hicolor/512x512/apps/dacton-voice-gigaam.png"
+install -Dm644 "$root/packaging/linux/dacton-voice-gigaam.appdata.xml" "$appdir/usr/share/metainfo/dacton-voice-gigaam.appdata.xml"
 
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh

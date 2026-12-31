@@ -1,25 +1,38 @@
 # Dacton Voice (GigaAM v4)
 
+[![GitHub Release](https://img.shields.io/github/v/release/Kiberbunny/dacton-voice?include_prereleases&label=release)](https://github.com/Kiberbunny/dacton-voice/releases)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/Kiberbunny/dacton-voice/build.yml?branch=feat%2Fgigaam-v4&label=build)](https://github.com/Kiberbunny/dacton-voice/actions/workflows/build.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Platform: Windows | Linux x64/ARM64](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20x64%2FARM64-informational)](https://github.com/Kiberbunny/dacton-voice/releases)
+
 **English** · [Русский](README.md)
 
 Press **Ctrl + Shift + Space**, speak, then press the shortcut again. Dacton Voice (GigaAM v4) types into the active text field on Windows and Linux. Offline speech recognition uses Sber's bilingual **GigaAM v4 (`ctc-e2e`, `int8` ONNX)** model with punctuation, embedded directly into the executable and natively supporting Russian and English in one stream. The embedded Silero VAD detector trims silence before and after the phrase.
 
 > The `feat/gigaam-v4` branch uses Sber's **GigaAM v4** model and natively recognizes **Russian and English** in one stream. The main `main` branch uses TinyASR and supports Russian, English and Ukrainian. The GigaAM v4 build installs separately (`dacton-voice-gigaam`) and can run alongside the TinyASR build. On first launch the model is unpacked into the app data folder; no internet connection is needed.
 
+### Choose a version
+
+| Version | Size | Languages | Input mode | Best for |
+| --- | --- | --- | --- | --- |
+| **[Dacton Voice (TinyASR)](https://github.com/Kiberbunny/dacton-voice/tree/main)** — `main` | ~38–42 MB | Russian, English, Ukrainian | Live typing by default or batch mode | Lightweight universal build for three languages and older PCs |
+| **Dacton Voice (GigaAM v4)** — `feat/gigaam-v4` | ~250 MB Windows, ~165 MB Linux | Russian + English in one stream | Batch: the whole phrase after stopping, with punctuation and chat mode | Best accuracy and punctuation for RU/EN, chats and long phrases |
+
+Sizes are approximate for ready-to-run builds.
+
 ![Dictation indicator with a microphone, live audio level and timer](docs/dictation.gif)
 
-## Download
+## One-click download
 
-Ready builds are published in the [releases section](https://github.com/Kiberbunny/dacton-voice/releases). GitHub Actions builds the project for these platforms:
+Current release: **[v0.5.3-gigaam-v4 (GigaAM v4)](https://github.com/Kiberbunny/dacton-voice/releases/tag/v0.5.3-gigaam-v4)**. On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x`.
 
-| Platform | Format |
-| --- | --- |
-| Windows 10 / 11 · x64 | EXE |
-| Windows 10 / 11 · ARM64 | EXE |
-| Linux · x64 | binary, `.deb`, `.rpm`, `.pkg.tar.zst` and AppImage |
-| Linux · ARM64 | binary, `.deb`, `.rpm`, `.pkg.tar.zst` and AppImage |
-
-On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x dacton-voice-gigaam-v4-linux-*.AppImage`.
+| Platform | x64 | ARM64 |
+| --- | --- | --- |
+| **Windows 10/11** (`.exe`) | [Download EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-windows-x64.exe) | [Download EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-windows-arm64.exe) |
+| **Ubuntu / Debian** (`.deb`) | [Download .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.deb) | [Download .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.deb) |
+| **openSUSE / Fedora** (`.rpm`) | [Download .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.rpm) | [Download .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.rpm) |
+| **Arch Linux / CachyOS** (`.pkg.tar.zst`) | [Download .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst) | [Download .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.pkg.tar.zst) |
+| **Any Linux** (`AppImage`) | [Download AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.AppImage) | [Download AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.AppImage) |
 
 ## First dictation
 
@@ -56,30 +69,7 @@ To update, quit from the tray, replace the EXE and launch it again. Keep the sam
 
 ## Linux · x64 and ARM64
 
-Install the `.deb` package on Ubuntu or Debian:
-
-```sh
-sudo apt install ./dacton-voice-gigaam-v4-linux-*.deb
-```
-
-For openSUSE and Fedora, use the `.rpm` package:
-
-```sh
-sudo rpm -i ./dacton-voice-gigaam-v4-linux-*.rpm
-```
-
-On Arch Linux, install the ready-made `.pkg.tar.zst` package:
-
-```sh
-sudo pacman -U ./dacton-voice-gigaam-v4-linux-*.pkg.tar.zst
-```
-
-Or build from source with the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
-
-```sh
-cd packaging/arch
-makepkg -si
-```
+Install downloaded packages with `sudo apt install ./dacton-voice-gigaam-v4-linux-*.deb` (Ubuntu / Debian), `sudo rpm -i ./dacton-voice-gigaam-v4-linux-*.rpm` (openSUSE / Fedora), or `sudo pacman -U ./dacton-voice-gigaam-v4-linux-*.pkg.tar.zst` (Arch Linux / CachyOS). To build from source with the included `packaging/arch/PKGBUILD`, run `cd packaging/arch && makepkg -si`.
 
 After installation, the app appears in the application menu as **Dacton Voice (GigaAM v4)** and can be launched with `dacton-voice-gigaam`. You can also extract an archive and run `./dacton-voice-gigaam`. For settings without a tray icon, run `dacton-voice-gigaam --settings`. The tray uses StatusNotifierItem and session D-Bus. For audio, install the PulseAudio tools (`pactl` and `parec`), PipeWire tools (`pw-dump` and `pw-record`), or ALSA's `arecord`.
 
