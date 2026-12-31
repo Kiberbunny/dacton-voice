@@ -117,6 +117,121 @@ pub enum Event {
     Level(f32),
     Complete(Result<String, String>),
 }
+const CUE_MS: u64 = 35;
+fn tone(freq: f32, ms: u64, rate: u32) -> Vec<f32> {
+    let n = ((rate as u64 * ms) / 1000).max(1) as usize;
+    let fade = (rate as f32 * 0.005).max(1.);
+    (0..n)
+        .map(|i| {
+            let edge = (i as f32 / fade).min((n - 1 - i) as f32 / fade).clamp(0., 1.);
+            let env = edge * edge * (3. - 2. * edge);
+            let phase = std::f32::consts::TAU * freq * i as f32 / rate as f32;
+            phase.sin() * env * 0.12
+        })
+        .collect()
+}
+#[cfg(target_os = "linux")]
+fn tone_pcm(freq: f32, ms: u64, rate: u32) -> Vec<u8> {
+    tone(freq, ms, rate)
+        .into_iter()
+        .flat_map(|v| ((v.clamp(-1., 1.) * 32767.) as i16).to_le_bytes())
+        .collect()
+}
+#[cfg(target_os = "linux")]
+fn play_tone(freq: f32, ms: u64) {
+    use std::{
+        io::Write,
+        process::{Command, Stdio},
+    };
+    let bytes = tone_pcm(freq, ms, 48000);
+    let commands: &[(&str, &[&str])] = &[
+        ("pw-play", &["--rate=48000", "--channels=1", "--format=s16", "-"]),
+        (
+            "paplay",
+            &["--raw", "--rate=48000", "--channels=1", "--format=s16le"],
+        ),
+        ("aplay", &["-q", "-t", "raw", "-r", "48000", "-f", "S16_LE", "-c", "1"]),
+    ];
+    for &(bin, args) in commands {
+        let Ok(mut child) = Command::new(bin)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            continue;
+        };
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(&bytes);
+        }
+        if child.wait().is_ok_and(|s| s.success()) {
+            return;
+        }
+    }
+}
+#[cfg(any(windows, target_os = "macos"))]
+fn play_tone(freq: f32, ms: u64) {
+    use cpal::{
+        SampleFormat as F,
+        traits::{DeviceTrait, HostTrait, StreamTrait},
+    };
+    let host = cpal::default_host();
+    let Some(device) = host.default_output_device() else {
+        return;
+    };
+    let Ok(config) = device.default_output_config() else {
+        return;
+    };
+    let rate = config.sample_rate();
+    let ch = config.channels() as usize;
+    let samples = tone(freq, ms, rate);
+    macro_rules! output {
+        ($ty:ty) => {{
+            use cpal::Sample;
+            let mut pos = 0usize;
+            device.build_output_stream(
+                config.into(),
+                move |data: &mut [$ty], _| {
+                    for frame in data.chunks_mut(ch) {
+                        let v = samples.get(pos).copied().unwrap_or(0.);
+                        pos += 1;
+                        for s in frame {
+                            *s = v.to_sample::<$ty>();
+                        }
+                    }
+                },
+                |_| {},
+                None,
+            )
+        }};
+    }
+    let stream = match config.sample_format() {
+        F::I8 => output!(i8),
+        F::I16 => output!(i16),
+        F::I24 => output!(cpal::I24),
+        F::I32 => output!(i32),
+        F::U8 => output!(u8),
+        F::U16 => output!(u16),
+        F::U32 => output!(u32),
+        F::F32 => output!(f32),
+        F::F64 => output!(f64),
+        _ => return,
+    };
+    if let Ok(stream) = stream {
+        let _ = stream.play();
+        std::thread::sleep(Duration::from_millis(ms + 80));
+    }
+}
+pub fn cue(start: bool) {
+    if cfg!(test) {
+        return;
+    }
+    let freq = if start { 520. } else { 780. };
+    let _ = std::thread::Builder::new()
+        .name("sound-cue".into())
+        .spawn(move || play_tone(freq, CUE_MS));
+}
 pub struct Recording {
     pub rx: Receiver<Event>,
     stop: Arc<AtomicU8>,
@@ -425,5 +540,13 @@ mod tests {
         deliver(&tx, &b, vec![0.]);
         deliver(&tx, &b, vec![1.]);
         assert_eq!(b.load(Ordering::Relaxed), 1);
+    }
+    #[test]
+    fn cue_is_short_quiet_and_faded() {
+        let s = tone(520., CUE_MS, 48000);
+        assert_eq!(s.len(), 1680);
+        assert!(s.iter().all(|v| v.abs() <= 0.121));
+        assert!(s[0].abs() < 0.001 && s[s.len() - 1].abs() < 0.001);
+        assert!(s.iter().any(|v| v.abs() > 0.05));
     }
 }
