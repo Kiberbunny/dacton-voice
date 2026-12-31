@@ -16,8 +16,8 @@ Ready builds are published in the [releases section](https://github.com/Kiberbun
 | --- | --- |
 | Windows 10 / 11 · x64 | EXE |
 | Windows 10 / 11 · ARM64 | EXE |
-| Linux · x64 | binary, `.deb` and AppImage |
-| Linux · ARM64 | binary, `.deb` and AppImage |
+| Linux · x64 | binary, `.deb`, `.rpm`, `.pkg.tar.zst` and AppImage |
+| Linux · ARM64 | binary, `.deb`, `.rpm`, `.pkg.tar.zst` and AppImage |
 
 On Windows, the EXE runs on its own. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x dacton-voice-tinyasr-linux-*.AppImage`.
 
@@ -62,7 +62,19 @@ Install the `.deb` package on Ubuntu or Debian:
 sudo apt install ./dacton-voice-tinyasr-linux-*.deb
 ```
 
-For Arch Linux, use the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
+For openSUSE and Fedora, use the `.rpm` package:
+
+```sh
+sudo rpm -i ./dacton-voice-tinyasr-linux-*.rpm
+```
+
+On Arch Linux, install the ready-made `.pkg.tar.zst` package:
+
+```sh
+sudo pacman -U ./dacton-voice-tinyasr-linux-*.pkg.tar.zst
+```
+
+Or build from source with the included `packaging/arch/PKGBUILD` (x86_64 and aarch64):
 
 ```sh
 cd packaging/arch
@@ -100,7 +112,7 @@ cargo build --release --locked
 cargo deb --no-build --locked
 ```
 
-For Arch Linux, use `packaging/arch/PKGBUILD`. For ARM64 cross-compilation, install the `aarch64-unknown-linux-gnu` target and a matching linker. See the [test report in Russian](docs/TESTS.md) for tested environments and limitations.
+To build an `.rpm`, install `cargo-generate-rpm` and run `cargo generate-rpm` after building the release binary. For Arch Linux, use the ready-made `.pkg.tar.zst` package or `packaging/arch/PKGBUILD` (build the ready package from the release binary with `sh packaging/linux/arch-pkg.sh target/release/dacton-voice x64 dist/dacton-voice-tinyasr-linux-x64.pkg.tar.zst`). For ARM64 cross-compilation, install the `aarch64-unknown-linux-gnu` target and a matching linker. See the [test report in Russian](docs/TESTS.md) for tested environments and limitations.
 
 ## License
 

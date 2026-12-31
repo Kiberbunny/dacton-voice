@@ -63,6 +63,24 @@ assets = [
   ["assets/dacton-voice.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
 ]
 
+[package.metadata.generate-rpm]
+name = "dacton-voice"
+summary = "Dacton Voice — локальная диктовка с TinyASR"
+license = "GPL-3.0-or-later"
+assets = [
+  { source = "target/release/dacton-voice", dest = "/usr/bin/dacton-voice", mode = "755" },
+  { source = "packaging/linux/dacton-voice.desktop", dest = "/usr/share/applications/dacton-voice.desktop", mode = "644" },
+  { source = "assets/dacton-voice.png", dest = "/usr/share/icons/hicolor/512x512/apps/dacton-voice.png", mode = "644" },
+  { source = "LICENSE", dest = "/usr/share/licenses/dacton-voice/LICENSE", mode = "644" },
+  { source = "THIRD-PARTY.txt", dest = "/usr/share/licenses/dacton-voice/THIRD-PARTY.txt", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+alsa-utils = "*"
+dbus-1 = "*"
+wl-clipboard = "*"
+libnotify-tools = "*"
+
 [profile.release]
 opt-level = 3
 strip = "symbols"
