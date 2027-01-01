@@ -8,16 +8,11 @@ use std::{
     },
     time::Instant,
 };
-use tinyasr::{Event, Files, Models, Options, Session, Vad, VadState, Word};
+use tinyasr::{Event, Files, Models, Options, Session, Transcription, Word};
 
 pub const LANG: [&str; 3] = ["ru", "en", "uk"];
 pub const RATE: usize = tinyasr::SAMPLE_RATE as usize;
 pub const LIMIT: usize = RATE * 300;
-const VAD_CHUNK: usize = 512;
-const VAD_THRESHOLD: f32 = 0.35;
-const VAD_MAX_GAP: usize = 16; // ~512 ms standard Silero VAD pause
-const MICRO_GAP: usize = 2; // ~64 ms micro-pause between words
-const SOFT_LIMIT: usize = RATE * 60; // cut only after a minute of uninterrupted speech
 
 fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
     let mut buffer = Vec::new();
@@ -32,7 +27,7 @@ fn load() -> Result<Models, String> {
         asr: &unzip(include_bytes!("../models/en-ru-uk.tzf.gz"))?,
         vad: &unzip(include_bytes!("../models/silero_vad.onnx.gz"))?,
     })?;
-    m.set_threads(std::thread::available_parallelism().map_or(1, |n| n.get().min(4)));
+    m.set_threads(std::thread::available_parallelism().map_or(1, |n| n.get()));
     // A single line is appropriate even in a chat or a terminal. Don't apply paragraph splitting.
     Ok(m)
 }
@@ -40,16 +35,6 @@ fn load() -> Result<Models, String> {
 pub fn models() -> Result<&'static Models, String> {
     static MODEL: OnceLock<Result<Models, String>> = OnceLock::new();
     MODEL.get_or_init(load).as_ref().map_err(Clone::clone)
-}
-
-fn load_vad() -> Result<&'static Vad, String> {
-    static VAD: OnceLock<Result<Vad, String>> = OnceLock::new();
-    VAD.get_or_init(|| {
-        let bytes = unzip(include_bytes!("../models/silero_vad.onnx.gz"))?;
-        Vad::from_onnx(&bytes).map_err(|e| e.to_string())
-    })
-    .as_ref()
-    .map_err(Clone::clone)
 }
 
 fn append(dst: &mut String, words: &[Word]) {
@@ -221,84 +206,51 @@ pub fn transcribe(data: &[f32], rate: u32, lang: usize) -> Result<String, String
     Ok(speech.finish())
 }
 
-/// Streaming file transcriber for TinyASR. Keeps one Speech instance for the
-/// whole file and feeds continuous audio in the engine's native streaming mode.
-/// A soft cut is inserted only after a minute of speech without a standard
-/// Silero VAD pause, at the first micro-pause between words.
+/// File transcriber using TinyASR's full-context decoding and bounded audio window.
 pub struct AudioStream {
-    speech: Speech,
-    vad: &'static Vad,
-    state: VadState,
-    buf: [f32; VAD_CHUNK],
-    filled: usize,
-    gap: usize,
-    run: usize,
+    tr: Transcription<'static>,
+    out: String,
 }
 
 impl AudioStream {
     pub fn new(lang: usize) -> Result<Self, String> {
-        let speech = Speech::new(lang)?;
+        let one_lang = LANG.get(lang).ok_or("Язык не поддерживается")?;
         Ok(Self {
-            speech,
-            vad: load_vad()?,
-            state: VadState::new(),
-            buf: [0.0; VAD_CHUNK],
-            filled: 0,
-            gap: 0,
-            run: 0,
+            tr: Transcription::new(models()?, one_lang, 4)?,
+            out: String::new(),
         })
     }
 
-    pub fn push(&mut self, mono16k: &[f32], cancel: &AtomicBool) -> Result<(), String> {
-        for &sample in mono16k {
+    pub fn push(&mut self, pcm: &[f32], cancel: &AtomicBool) -> Result<(), String> {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
+        }
+        self.tr.push(pcm);
+        self.drain_ready(cancel)
+    }
+
+    #[allow(clippy::while_let_on_iterator, reason = "None can mean more audio is needed")]
+    fn drain_ready(&mut self, cancel: &AtomicBool) -> Result<(), String> {
+        while let Some(words) = self.tr.next() {
             if cancel.load(Ordering::Relaxed) {
                 return Err("Отменено".into());
             }
-            self.buf[self.filled] = sample;
-            self.filled += 1;
-            if self.filled == VAD_CHUNK {
-                self.filled = 0;
-                let chunk = self.buf;
-                self.process(&chunk);
-            }
+            // TinyASR carries sentence capitalization across pieces.
+            append(&mut self.out, &words);
+        }
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
         }
         Ok(())
-    }
-
-    fn process(&mut self, chunk: &[f32]) {
-        let active = self.vad.chunk(&mut self.state, chunk) >= VAD_THRESHOLD;
-        self.speech.push(chunk);
-        if active {
-            self.gap = 0;
-            self.run = self.run.saturating_add(chunk.len());
-            return;
-        }
-        self.gap += 1;
-        if self.gap > VAD_MAX_GAP {
-            self.run = 0;
-        } else {
-            self.run = self.run.saturating_add(chunk.len());
-            if self.run >= SOFT_LIMIT && self.gap >= MICRO_GAP {
-                // Let TinyASR finish the current sentence on this micro-pause
-                // without replacing its streaming Session.
-                self.speech.push(&vec![0.0; RATE]);
-                self.run = 0;
-                self.gap = 0;
-            }
-        }
     }
 
     pub fn finish(mut self, cancel: &AtomicBool) -> Result<String, String> {
         if cancel.load(Ordering::Relaxed) {
             return Err("Отменено".into());
         }
-        if self.filled > 0 {
-            let mut chunk = [0.0f32; VAD_CHUNK];
-            chunk[..self.filled].copy_from_slice(&self.buf[..self.filled]);
-            self.filled = 0;
-            self.speech.push(&chunk);
-        }
-        Ok(self.speech.finish())
+        self.tr.finish();
+        self.drain_ready(cancel)?;
+        Ok(one_line(&self.out))
     }
 }
 
@@ -323,6 +275,16 @@ mod tests {
             assert_eq!(transcribe(&vec![0.; RATE], 16000, i).unwrap(), "");
         }
         assert!(Speech::new(3).is_err());
+    }
+
+    #[test]
+    fn file_stream_silence_and_cancellation() {
+        assert_eq!(transcribe_audio(&vec![0.; RATE + 1], 0).unwrap(), "");
+        assert!(AudioStream::new(LANG.len()).is_err());
+        let mut stream = AudioStream::new(0).unwrap();
+        let cancel = AtomicBool::new(true);
+        assert_eq!(stream.push(&[], &cancel).unwrap_err(), "Отменено");
+        assert_eq!(stream.finish(&cancel).unwrap_err(), "Отменено");
     }
     #[test]
     fn audio_packet_boundaries() {
