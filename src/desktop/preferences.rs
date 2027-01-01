@@ -35,9 +35,9 @@ const CLIPBOARD_ROW: Area = [26., 296., 424., 48.];
 const CARD_TOP: f32 = 352.;
 const CARD_HEIGHT: f32 = 146.;
 const VISIBLE: usize = 5;
-fn palette_y() -> f32 {
-    BASE as f32 - 88.
-}
+const GENERAL_HEIGHT: u32 = 520;
+const FOOTER_HEIGHT: f32 = 54.;
+const PALETTE_Y: f32 = 432.;
 fn chip(i: usize, y: f32) -> Area {
     [24. + i as f32 * 40., y - 20., 36., 40.]
 }
@@ -45,7 +45,7 @@ fn hex_field(y: f32) -> Area {
     [320., y - 20., 128., 40.]
 }
 fn copy_link(y: f32) -> Area {
-    [23., y + 26., 310., 38.]
+    [23., y + 3., 310., 38.]
 }
 pub(super) fn mix(a: u32, b: u32, t: f32) -> u32 {
     let ch = |shift: u32| {
@@ -171,14 +171,26 @@ fn logs_location() -> &'static str {
 fn logs_location() -> &'static str {
     "stderr (консоль)"
 }
+fn base_height(a: &App) -> u32 {
+    if a.tab == 0 { GENERAL_HEIGHT } else { BASE }
+}
 pub fn height(a: &App) -> u32 {
-    BASE
+    base_height(a)
         + extra(a)
         + if a.pinned.is_some() && a.has_strip {
             48
         } else {
             0
         }
+}
+fn bottom_rows(a: &App) -> f32 {
+    base_height(a) as f32 - FOOTER_HEIGHT
+}
+fn quit_row(a: &App) -> Area {
+    [359., height(a) as f32 - FOOTER_HEIGHT + 10., 99., 34.]
+}
+fn reset_row(a: &App) -> Area {
+    [323., bottom_rows(a) + extra(a) as f32 + 6., 126., 36.]
 }
 fn controls(a: &App) -> Vec<(Action, Area)> {
     use Action::*;
@@ -204,7 +216,7 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if a.tab == 0 {
         list.push((Microphones, INPUT));
         list.push((Capture, HOTKEY));
-        let y = palette_y() - 44.;
+        let y = PALETTE_Y;
         list.push((Login(!a.login), [26., y - 117., 424., 46.]));
         for (i, &color) in PALETTE.iter().enumerate() {
             list.push((Accent(color), chip(i, y)));
@@ -228,16 +240,15 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
             list.push((OpenFile, FILE_OPEN));
         }
     }
-    let y = palette_y();
+    let y = bottom_rows(a);
     if !a.last_text.is_empty() && a.status.is_empty() && (a.bound || a.wayland) {
         list.push((Copy, copy_link(y)));
     }
     if a.pinned.is_some() && a.has_strip {
-        list.push((ResetPosition, [323., y + 33. + extra(a) as f32, 126., 37.]));
+        list.push((ResetPosition, reset_row(a)));
     }
-    let y = height(a) as f32 - 36.;
     list.extend([
-        (Quit, [359., y, 99., 34.]),
+        (Quit, quit_row(a)),
         (Dismiss, [428., 8., 40., 38.]),
     ]);
     list
@@ -875,7 +886,7 @@ impl Art {
         } else {
             self.text("Вся фраза распознаётся после остановки.", 28., 296., 13., 0, SECONDARY);
         }
-        let y = palette_y() - 44.;
+        let y = PALETTE_Y;
         self.text("Запускать при входе в систему", 28., y - 95., 15., 1, INK);
         self.switch(a, Action::Login(!a.login), a.login, y - 95.);
         self.cv.rect([28., y - 64., 420., 1.], 0., EDGE);
@@ -1060,7 +1071,7 @@ impl Art {
             1 => self.behavior_tab(a),
             _ => self.files_tab(a),
         }
-        let y = palette_y();
+        let y = bottom_rows(a);
         if extra(a) > 0 {
             if !a.status.is_empty() || (!a.wayland && !a.bound) {
                 let t = if a.status.is_empty() {
@@ -1072,20 +1083,21 @@ impl Art {
                 self.text(
                     &t,
                     28.,
-                    y + 46.,
+                    y + 22.,
                     13.,
                     1,
                     if a.mode == Mode::Copied { INK } else { WARNING },
                 );
             } else {
                 self.link(a, Action::Copy, copy_link(y));
-                self.text("Скопировать последнюю диктовку", 29., y + 45., 14., 1, INK);
+                self.text("Скопировать последнюю диктовку", 29., y + 22., 14., 1, INK);
             }
         }
         if a.pinned.is_some() && a.has_strip {
-            let y = y + 51. + extra(a) as f32;
+            let row = reset_row(a);
+            let y = row[1] + row[3] / 2.;
             self.text("Индикатор закреплён", 28., y, 14., 1, INK);
-            self.link(a, Action::ResetPosition, [323., y - 18., 126., 37.]);
+            self.link(a, Action::ResetPosition, row);
             self.cv
                 .line(&[(343., y - 4.), (339., y), (343., y + 4.)], 1.6, tint);
             self.cv
@@ -1109,9 +1121,10 @@ impl Art {
         }
     }
     fn footer(&mut self, a: &App) {
-        let y = height(a) as f32 - 20.;
-        self.cv.rect([0., y - 18., 476., 1.], 0., EDGE);
-        self.link(a, Action::Quit, [359., y - 16., 99., 34.]);
+        let row = quit_row(a);
+        let y = row[1] + row[3] / 2.;
+        self.cv.rect([0., height(a) as f32 - FOOTER_HEIGHT, WIDTH as f32, 1.], 0., EDGE);
+        self.link(a, Action::Quit, row);
         self.text("Выйти", 373., y, 14., 1, SECONDARY);
         self.cv.line(
             &[
@@ -1198,12 +1211,12 @@ mod tests {
         assert_eq!(a.tab, 0);
     }
     #[test]
-    fn tabs_click_and_equal_height() {
+    fn tabs_click_and_resize() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
         a.act(Action::Settings, &mut os);
         let height0 = height(&a);
-        assert_eq!(height0, BASE);
+        assert_eq!(height0, GENERAL_HEIGHT);
         let click = |a: &mut App, x: f32, y: f32| {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
@@ -1212,7 +1225,7 @@ mod tests {
         assert_eq!(act, Action::Tab(1));
         a.act(act, &mut os);
         assert_eq!(a.tab, 1);
-        assert_eq!(height(&a), height0);
+        assert_eq!(height(&a), BASE);
         let toggle = click(&mut a, 100., 155.).unwrap();
         assert_eq!(toggle, Action::ChatMode(false));
         a.act(toggle, &mut os);
@@ -1220,7 +1233,7 @@ mod tests {
         assert_eq!(act, Action::Tab(2));
         a.act(act, &mut os);
         assert_eq!(a.tab, 2);
-        assert_eq!(height(&a), height0);
+        assert_eq!(height(&a), BASE);
         assert_eq!(click(&mut a, 200., 255.).unwrap(), Action::PickAudio);
         let act = click(&mut a, 130., 99.).unwrap();
         assert_eq!(act, Action::Tab(0));
@@ -1229,18 +1242,45 @@ mod tests {
         assert_eq!(height(&a), height0);
     }
     #[test]
+    fn bottom_actions_fit_on_each_tab() {
+        let mut a = App::new(&mut Mock::default());
+        a.pinned = Some((78, 120));
+        a.last_text = "Пример диктовки".into();
+        for tab in 0..3 {
+            a.tab = tab;
+            for status in ["", "Не удалось вставить текст: поле изменилось", "Речь не распознана"] {
+                a.status = status.into();
+                let art = Art::new(WIDTH, height(&a), 1.);
+                assert!(art.text_width(status, 13., 1) <= 418.);
+                let controls = controls(&a);
+                let reset = reset_row(&a);
+                let quit = quit_row(&a);
+                let copy = controls.iter().find(|(action, _)| *action == Action::Copy);
+                assert_eq!(copy.is_some(), status.is_empty());
+                if let Some((_, row)) = copy {
+                    assert!(row[1] + row[3] < reset[1]);
+                    assert!(art.text_width("Скопировать последнюю диктовку", 14., 1) + 6. < row[2]);
+                }
+                assert!(361. + art.text_width("К курсору", 14., 1) < reset[0] + reset[2]);
+                assert!(reset[1] + reset[3] < height(&a) as f32 - FOOTER_HEIGHT);
+                assert!(height(&a) as f32 - (quit[1] + quit[3]) >= 10.);
+            }
+        }
+    }
+    #[test]
     fn return_indicator_to_cursor() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
         a.act(Action::Settings, &mut os);
         a.pinned = Some((78, 120));
-        assert_eq!(height(&a), BASE + 48);
-        input(&mut a, Input::Down, 401., 564.);
-        let reset = input(&mut a, Input::Up, 401., 564.).unwrap();
+        assert_eq!(height(&a), GENERAL_HEIGHT + 48);
+        let y = reset_row(&a)[1] + 18.;
+        input(&mut a, Input::Down, 401., y);
+        let reset = input(&mut a, Input::Up, 401., y).unwrap();
         assert_eq!(reset, Action::ResetPosition);
         a.act(reset, &mut os);
         assert!(a.pinned.is_none());
-        assert_eq!(height(&a), BASE);
+        assert_eq!(height(&a), GENERAL_HEIGHT);
     }
     #[test]
     fn palette_hex_and_microphone() {
@@ -1251,10 +1291,10 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 164., 468.).unwrap();
+        let act = click(&mut a, 164., 432.).unwrap();
         a.act(act, &mut os);
         assert_eq!(a.accent, PALETTE[3]);
-        assert!(click(&mut a, 376., 470.).is_none());
+        assert!(click(&mut a, 376., 434.).is_none());
         for v in b"1100AA" {
             if let Some(action) = input(
                 &mut a,
@@ -1270,7 +1310,7 @@ mod tests {
         }
         assert_eq!(a.accent, 0x1100aa);
         assert!(luminance(a.tint()) >= 0.36);
-        let act = click(&mut a, 420., 373.).unwrap();
+        let act = click(&mut a, 420., 337.).unwrap();
         a.act(act, &mut os);
         assert!(a.login);
         a.sources = (0..9)
