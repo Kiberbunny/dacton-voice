@@ -1,4 +1,4 @@
-Dacton Voice 0.5.3
+Dacton Voice 0.6.0
 GPL-3.0-or-later — see LICENSE
 
 TinyASR source and en-ru-uk.tzf.gz — https://github.com/dkaraush/tinyasr

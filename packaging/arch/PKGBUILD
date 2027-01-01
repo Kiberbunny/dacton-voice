@@ -1,6 +1,6 @@
 # Maintainer: Kiberbunny <156315376+Kiberbunny@users.noreply.github.com>
 pkgname=dacton-voice
-pkgver=0.5.3
+pkgver=0.6.0
 pkgrel=1
 pkgdesc="Dacton Voice — локальная диктовка с TinyASR"
 arch=('x86_64' 'aarch64')
