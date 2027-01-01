@@ -24,6 +24,11 @@ const EMBEDDED_MODEL: &[u8] = include_bytes!("../models/gigaam-v4/model.int8.onn
 const EMBEDDED_VOCAB: &[u8] = include_bytes!("../models/gigaam-v4/vocab.txt");
 const VAD_CHUNK: usize = 512;
 const VAD_THRESHOLD: f32 = 0.35;
+const VAD_MAX_GAP: usize = 16; // ~512 ms standard Silero VAD pause
+const MICRO_GAP: usize = 2; // ~64 ms micro-pause between words
+const MARGIN: usize = RATE / 5; // 200 ms context around speech
+const SEGMENT_SOFT: usize = RATE * 20; // switch to micro-pause cuts after 20 s
+const SEGMENT_MAX: usize = RATE * 30; // hard ceiling for GigaAM segments
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ModelStatus {
@@ -549,63 +554,154 @@ pub fn transcribe(data: &[f32], rate: u32, _lang: usize) -> Result<String, Strin
     speech.finish()
 }
 
+/// Streaming file transcriber: feeds 16 kHz mono samples through Silero VAD
+/// and recognizes bounded GigaAM segments as soon as they close.
+pub struct AudioStream {
+    vad: &'static Vad,
+    state: VadState,
+    buf: [f32; VAD_CHUNK],
+    filled: usize,
+    pre_roll: Vec<f32>,
+    segment: Vec<f32>,
+    active_start: usize,
+    last_active_end: usize,
+    gap: usize,
+    out: String,
+}
+
+impl AudioStream {
+    pub fn new(_lang: usize) -> Result<Self, String> {
+        Ok(Self {
+            vad: load_vad()?,
+            state: VadState::new(),
+            buf: [0.0; VAD_CHUNK],
+            filled: 0,
+            pre_roll: Vec::with_capacity(MARGIN + VAD_CHUNK),
+            segment: Vec::with_capacity(SEGMENT_MAX + MARGIN + VAD_CHUNK),
+            active_start: 0,
+            last_active_end: 0,
+            gap: 0,
+            out: String::new(),
+        })
+    }
+
+    pub fn push(&mut self, mono16k: &[f32], cancel: &AtomicBool) -> Result<(), String> {
+        for &sample in mono16k {
+            if cancel.load(Ordering::Relaxed) {
+                return Err("Отменено".into());
+            }
+            self.buf[self.filled] = sample;
+            self.filled += 1;
+            if self.filled == VAD_CHUNK {
+                self.filled = 0;
+                let chunk = self.buf;
+                self.process(&chunk, cancel)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn process(&mut self, chunk: &[f32], cancel: &AtomicBool) -> Result<(), String> {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
+        }
+        let active = self.vad.chunk(&mut self.state, chunk) >= VAD_THRESHOLD;
+
+        if !self.segment.is_empty() && self.segment.len() + chunk.len() > SEGMENT_MAX {
+            let tail = self.segment[self.segment.len().saturating_sub(MARGIN)..].to_vec();
+            self.flush_segment(cancel)?;
+            self.pre_roll = tail;
+        }
+
+        if self.segment.is_empty() {
+            if active {
+                self.segment.extend_from_slice(&self.pre_roll);
+                self.active_start = self.segment.len();
+                self.segment.extend_from_slice(chunk);
+                self.last_active_end = self.segment.len();
+                self.gap = 0;
+                self.pre_roll.clear();
+            } else {
+                self.pre_roll.extend_from_slice(chunk);
+                if self.pre_roll.len() > MARGIN {
+                    let drop = self.pre_roll.len() - MARGIN;
+                    self.pre_roll.drain(..drop);
+                }
+            }
+            return Ok(());
+        }
+
+        self.segment.extend_from_slice(chunk);
+        if active {
+            self.last_active_end = self.segment.len();
+            self.gap = 0;
+        } else {
+            self.gap += 1;
+        }
+        let speech = self.segment.len() - self.active_start;
+        let pause = self.gap > VAD_MAX_GAP;
+        let micro = speech >= SEGMENT_SOFT && self.gap >= MICRO_GAP;
+        if pause || micro {
+            self.flush_segment(cancel)?;
+        }
+        Ok(())
+    }
+
+    fn flush_segment(&mut self, cancel: &AtomicBool) -> Result<(), String> {
+        if self.segment.is_empty() {
+            return Ok(());
+        }
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
+        }
+        let end = (self.last_active_end + MARGIN).min(self.segment.len());
+        if end > 0 {
+            let text = recognize(&self.segment[..end])?;
+            if cancel.load(Ordering::Relaxed) {
+                return Err("Отменено".into());
+            }
+            if !text.is_empty() {
+                if !self.out.is_empty() {
+                    self.out.push(' ');
+                }
+                self.out.push_str(&text);
+            }
+        }
+        self.segment.clear();
+        self.active_start = 0;
+        self.last_active_end = 0;
+        self.gap = 0;
+        Ok(())
+    }
+
+    pub fn finish(mut self, cancel: &AtomicBool) -> Result<String, String> {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
+        }
+        if self.filled > 0 {
+            let mut chunk = [0.0f32; VAD_CHUNK];
+            chunk[..self.filled].copy_from_slice(&self.buf[..self.filled]);
+            self.filled = 0;
+            self.process(&chunk, cancel)?;
+        }
+        self.flush_segment(cancel)?;
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
+        }
+        Ok(one_line(&self.out))
+    }
+}
+
 pub fn transcribe_audio(samples: &[f32]) -> Result<String, String> {
     if samples.is_empty() {
         return Ok(String::new());
     }
-    let vad = load_vad()?;
-    let mut state = VadState::new();
-    let mut active = vec![false; samples.len().div_ceil(VAD_CHUNK)];
-    let mut buf = [0.0f32; VAD_CHUNK];
-    for (i, chunk) in samples.chunks(VAD_CHUNK).enumerate() {
-        buf.fill(0.0);
-        buf[..chunk.len()].copy_from_slice(chunk);
-        active[i] = vad.chunk(&mut state, &buf) >= VAD_THRESHOLD;
+    let mut stream = AudioStream::new(0)?;
+    let cancel = AtomicBool::new(false);
+    for slice in samples.chunks(4096) {
+        stream.push(slice, &cancel)?;
     }
-    let max_gap = 16usize;
-    let mut segments = Vec::new();
-    let mut start: Option<usize> = None;
-    let mut last = 0usize;
-    for (i, &on) in active.iter().enumerate() {
-        if !on {
-            continue;
-        }
-        match start {
-            None => {
-                start = Some(i);
-                last = i;
-            }
-            Some(s) => {
-                if i - last > max_gap || (i + 1 - s) * VAD_CHUNK > LIMIT {
-                    segments.push((s, last + 1));
-                    start = Some(i);
-                }
-                last = i;
-            }
-        }
-    }
-    if let Some(s) = start {
-        segments.push((s, last + 1));
-    }
-    let margin = RATE / 5;
-    let mut out = String::new();
-    for (s, e) in segments {
-        let mut a = s * VAD_CHUNK;
-        let mut b = (e * VAD_CHUNK).min(samples.len());
-        if a >= b {
-            continue;
-        }
-        a = a.saturating_sub(margin);
-        b = (b + margin).min(samples.len());
-        let text = recognize(&samples[a..b])?;
-        if !text.is_empty() {
-            if !out.is_empty() {
-                out.push(' ');
-            }
-            out.push_str(&text);
-        }
-    }
-    Ok(one_line(&out))
+    stream.finish(&cancel)
 }
 
 #[cfg(test)]
