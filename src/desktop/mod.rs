@@ -880,6 +880,7 @@ impl App {
             self.act(Action::Hide, os);
         }
         let outcome = self.audio_job.as_ref().and_then(|job| match job.rx.try_recv() {
+            Ok(_) if job.cancel.load(Ordering::Relaxed) => Some(Err("Отменено".into())),
             Ok(result) => Some(result),
             Err(TryRecvError::Empty) => None,
             Err(TryRecvError::Disconnected) => Some(Err("Ошибка обработки".into())),
@@ -888,6 +889,7 @@ impl App {
             self.audio_job = None;
             self.dirty = true;
             match result {
+                Ok(text) if text.trim().is_empty() => self.audio_status = "Речь не распознана".into(),
                 Ok(text) => {
                     let written = self
                         .audio_output
@@ -1064,6 +1066,31 @@ mod tests {
         app.pending = true;
         app.last_text = "Привет".into();
         (app, os)
+    }
+    #[test]
+    fn empty_or_cancelled_file_does_not_overwrite_transcript() {
+        let mut os = Mock::default();
+        let mut app = App::new(&mut os);
+        let path = std::env::temp_dir().join(format!("dacton-output-{}.txt", std::process::id()));
+        std::fs::write(&path, "original").unwrap();
+        app.audio_output = Some(path.clone());
+        for (text, status) in [("", "Речь не распознана"), ("текст", "Отменено")] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            app.audio_job = Some(files::Job {
+                rx,
+                progress: Default::default(),
+                cancel: Default::default(),
+            });
+            tx.send(Ok(text.into())).unwrap();
+            if !text.is_empty() {
+                app.act(Action::CancelAudio, &mut os);
+            }
+            app.tick(&mut os);
+            assert_eq!(app.audio_status, status);
+            assert!(app.audio_job.is_none() && !app.audio_done && os.copied.is_none());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "original");
+        }
+        std::fs::remove_file(path).unwrap();
     }
     #[test]
     fn focus_switch_blocks_insertion() {

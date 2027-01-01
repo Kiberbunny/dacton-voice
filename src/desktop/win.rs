@@ -515,7 +515,7 @@ pub fn run() -> Result<(), String> {
             }
             let interval = if a.mode.active() {
                 16
-            } else if a.fetching.is_some() || a.expires.is_some() {
+            } else if a.audio_job.is_some() || a.fetching.is_some() || a.expires.is_some() {
                 80
             } else if !a.last_text.is_empty() {
                 1000
