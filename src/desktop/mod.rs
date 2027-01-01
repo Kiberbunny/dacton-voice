@@ -1,4 +1,5 @@
 mod audio;
+mod files;
 mod shortcut;
 mod startup;
 use shortcut::{Chord, preset};
@@ -19,7 +20,7 @@ pub use linux::run;
 
 use audio::{Event, Recording};
 use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
 
@@ -48,6 +49,9 @@ enum Action {
     SoundCue(bool),
     CopyPrompt(bool),
     Tab(usize),
+    PickAudio,
+    CopyFileText,
+    OpenFile,
     Copy,
     CopyAt(usize),
     Quit,
@@ -115,6 +119,55 @@ trait System {
     }
     fn wayland(&self) -> bool {
         false
+    }
+    fn pick_audio(&mut self) -> Option<PathBuf> {
+        rfd::FileDialog::new()
+            .add_filter("Аудио", &files::EXTENSIONS)
+            .pick_file()
+    }
+    fn save_transcript(&mut self, default_path: &Path) -> Option<PathBuf> {
+        let mut dialog = rfd::FileDialog::new().add_filter("Текст", &["txt"]);
+        if let Some(name) = default_path.file_name().and_then(|n| n.to_str()) {
+            dialog = dialog.set_file_name(name);
+        }
+        if let Some(dir) = default_path.parent() {
+            dialog = dialog.set_directory(dir);
+        }
+        dialog.save_file()
+    }
+    fn open_file(&mut self, path: &Path) -> Result<(), &'static str> {
+        let status = if cfg!(target_os = "windows") {
+            std::process::Command::new("explorer").arg(path).status()
+        } else if cfg!(target_os = "macos") {
+            std::process::Command::new("open").arg(path).status()
+        } else {
+            std::process::Command::new("xdg-open").arg(path).status()
+        };
+        if status.is_ok_and(|s| s.success()) {
+            Ok(())
+        } else {
+            Err("Не удалось открыть файл")
+        }
+    }
+    fn notify(&mut self, text: &str) {
+        #[cfg(target_os = "linux")]
+        {
+            let _ = std::process::Command::new("notify-send")
+                .args(["-t", "3000", "Dacton Voice", text])
+                .spawn();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let script = format!(
+                "display notification \"{}\" with title \"Dacton Voice\"",
+                text.replace('"', "\\\"")
+            );
+            let _ = std::process::Command::new("osascript")
+                .args(["-e", &script])
+                .spawn();
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        let _ = text;
     }
 }
 
@@ -284,6 +337,13 @@ struct App {
     dirty: bool,
     quit: bool,
     hover: Option<Action>,
+    audio_path: Option<PathBuf>,
+    audio_name: String,
+    audio_output: Option<PathBuf>,
+    audio_text: String,
+    audio_status: String,
+    audio_job: Option<files::Job>,
+    audio_done: bool,
 }
 impl App {
     fn new(os: &mut impl System) -> Self {
@@ -344,6 +404,13 @@ impl App {
             dirty: true,
             quit: false,
             hover: None,
+            audio_path: None,
+            audio_name: String::new(),
+            audio_output: None,
+            audio_text: String::new(),
+            audio_status: String::new(),
+            audio_job: None,
+            audio_done: false,
         };
         if first || (!wayland && !bound) {
             app.show_preferences();
@@ -673,10 +740,44 @@ impl App {
                 self.sound_cue = on;
                 self.save();
             }
-            Tab(i) if i < 2 && !self.mode.active() => {
+            Tab(i) if i < 3 && !self.mode.active() => {
                 if self.tab != i {
                     self.tab = i;
                     self.prefs.tab_changed();
+                }
+            }
+            PickAudio if !self.mode.active() && self.audio_job.is_none() => {
+                let Some(path) = os.pick_audio() else {
+                    return;
+                };
+                let default = path.with_extension("txt");
+                let Some(output) = os.save_transcript(&default) else {
+                    return;
+                };
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                self.audio_path = Some(path.clone());
+                self.audio_name = name;
+                self.audio_output = Some(output);
+                self.audio_text.clear();
+                self.audio_status = "Расшифровка…".into();
+                self.audio_done = false;
+                self.audio_job = Some(files::spawn(path, self.lang));
+            }
+            CopyFileText if !self.mode.active() && !self.audio_text.is_empty() => {
+                let text = self.audio_text.clone();
+                match os.copy(&text) {
+                    Ok(()) => self.audio_status = "Скопировано".into(),
+                    Err(e) => self.audio_status = e.into(),
+                }
+            }
+            OpenFile if !self.mode.active() => {
+                if let Some(path) = self.audio_output.clone()
+                    && let Err(e) = os.open_file(&path)
+                {
+                    self.audio_status = e.into();
                 }
             }
             CopyPrompt(on) if !self.mode.active() => {
@@ -767,6 +868,35 @@ impl App {
         }
         if self.expires.is_some_and(|t| Instant::now() >= t) {
             self.act(Action::Hide, os);
+        }
+        let outcome = self.audio_job.as_ref().and_then(|job| match job.rx.try_recv() {
+            Ok(result) => Some(result),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => Some(Err("Ошибка обработки".into())),
+        });
+        if let Some(result) = outcome {
+            self.audio_job = None;
+            self.dirty = true;
+            match result {
+                Ok(text) => {
+                    let written = self
+                        .audio_output
+                        .as_ref()
+                        .map(|path| std::fs::write(path, text.as_bytes()));
+                    match written {
+                        Some(Ok(())) => {
+                            self.audio_text = text.clone();
+                            self.audio_status = "Готово".into();
+                            self.audio_done = true;
+                            let _ = os.copy(&text);
+                            os.notify("Расшифровка файла готова");
+                        }
+                        Some(Err(e)) => self.audio_status = format!("Ошибка записи: {e}"),
+                        None => self.audio_status = "Не выбран файл сохранения".into(),
+                    }
+                }
+                Err(e) => self.audio_status = format!("Ошибка: {e}"),
+            }
         }
         if !self.mode.active() {
             return;

@@ -26,7 +26,10 @@ const PALETTE: [u32; 7] = [
 ];
 const INPUT: Area = [28., 236., 420., 38.];
 const HOTKEY: Area = [194., 282., 254., 38.];
-const TABS: [Area; 2] = [[28., 80., 204., 38.], [244., 80., 204., 38.]];
+const TABS: [Area; 3] = [[28., 80., 136., 38.], [170., 80., 136., 38.], [312., 80., 136., 38.]];
+const PICK_ROW: Area = [28., 236., 420., 44.];
+const FILE_COPY: Area = [28., 430., 200., 42.];
+const FILE_OPEN: Area = [244., 430., 204., 42.];
 const LIVE_ROW: Area = [26., 330., 424., 44.];
 const COPY_ROW: Area = [26., 374., 424., 44.];
 const SOUND_ROW: Area = [26., 136., 424., 56.];
@@ -191,7 +194,7 @@ fn language(i: usize) -> Area {
 }
 fn controls(a: &App) -> Vec<(Action, Area)> {
     use Action::*;
-    let mut list = vec![(Tab(0), TABS[0]), (Tab(1), TABS[1])];
+    let mut list = vec![(Tab(0), TABS[0]), (Tab(1), TABS[1]), (Tab(2), TABS[2])];
     if let Edit::Mics(selected) = a.prefs.edit {
         let first = selected / VISIBLE * VISIBLE;
         for i in first..(first + VISIBLE).min(a.sources.len()) {
@@ -228,8 +231,18 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
             list.push((Accent(color), chip(i, y)));
         }
         list.push((CustomColor, hex_field(y)));
-    } else {
+    } else if a.tab == 1 {
         list.push((SoundCue(!a.sound_cue), SOUND_ROW));
+    } else {
+        if a.audio_job.is_none() {
+            list.push((PickAudio, PICK_ROW));
+        }
+        if !a.audio_text.is_empty() {
+            list.push((CopyFileText, FILE_COPY));
+        }
+        if a.audio_done {
+            list.push((OpenFile, FILE_OPEN));
+        }
     }
     let y = palette_y(a);
     if !a.last_text.is_empty() && a.status.is_empty() && (a.bound || a.wayland) {
@@ -813,7 +826,7 @@ impl Art {
     }
     fn tabs(&mut self, a: &App) {
         let tint = a.tint();
-        for (i, label) in ["Основные", "Поведение"].into_iter().enumerate() {
+        for (i, label) in ["Основные", "Поведение", "Файлы"].into_iter().enumerate() {
             let r = TABS[i];
             let active = a.tab == i;
             let over = a.prefs.over == Some(Action::Tab(i));
@@ -1012,13 +1025,87 @@ impl Art {
         let logs = self.fit(logs_location(), 12., 0, 380.);
         self.text(&logs, 44., y + 166., 12., 0, INK);
     }
+    fn button(&mut self, a: &App, act: Action, r: Area, label: &str, enabled: bool) {
+        if enabled {
+            self.field(a, act, r, false);
+            self.center(label, r, 14., 1, INK);
+        } else {
+            self.cv.rect(r, 8., 0x25282c);
+            self.cv.rect(
+                [r[0] + 1., r[1] + 1., r[2] - 2., r[3] - 2.],
+                7.,
+                0x1c1f22,
+            );
+            self.center(label, r, 14., 1, 0x606469);
+        }
+    }
+    fn files_tab(&mut self, a: &App) {
+        let tint = a.tint();
+        self.cv.rect([28., 132., 420., 88.], 9., 0x101215);
+        self.text("Офлайн-расшифровка", 44., 156., 16., 2, INK);
+        self.text("WAV, MP3, OGG, FLAC, M4A", 44., 180., 13., 3, tint);
+        self.text(
+            "Файл обрабатывается локально, без интернета",
+            44.,
+            201.,
+            12.,
+            0,
+            SECONDARY,
+        );
+        self.button(a, Action::PickAudio, PICK_ROW, "Выбрать аудиофайл…", a.audio_job.is_none());
+        self.text("Выбранный файл", 28., 306., 12., 0, SECONDARY);
+        let name = if a.audio_name.is_empty() {
+            "Файл не выбран".to_string()
+        } else {
+            a.audio_name.clone()
+        };
+        let name = self.fit(&name, 14., 1, 420.);
+        self.text(
+            &name,
+            28.,
+            328.,
+            14.,
+            1,
+            if a.audio_name.is_empty() { SECONDARY } else { INK },
+        );
+        self.text("Статус", 28., 360., 12., 0, SECONDARY);
+        let status = if a.audio_status.is_empty() {
+            "Ожидание файла".to_string()
+        } else {
+            a.audio_status.clone()
+        };
+        let status = self.fit(&status, 14., 1, 420.);
+        let color = if a.audio_status.starts_with("Ошибка")
+            || a.audio_status.starts_with("Не удалось")
+        {
+            WARNING
+        } else if !a.audio_status.is_empty() {
+            tint
+        } else {
+            SECONDARY
+        };
+        self.text(&status, 28., 382., 14., 1, color);
+        if let Some(path) = &a.audio_output {
+            let out = format!("Текст: {}", path.display());
+            let out = self.fit(&out, 12., 3, 420.);
+            self.text(&out, 28., 404., 12., 3, SECONDARY);
+        }
+        self.button(
+            a,
+            Action::CopyFileText,
+            FILE_COPY,
+            "Копировать текст",
+            !a.audio_text.is_empty(),
+        );
+        self.button(a, Action::OpenFile, FILE_OPEN, "Открыть .txt", a.audio_done);
+    }
     fn body(&mut self, a: &App) {
         let tint = a.tint();
         self.tabs(a);
-        if a.tab == 0 {
-            self.general_tab(a);
-        } else {
-            self.behavior_tab(a);
+        match a.tab {
+            0 => self.general_tab(a),
+            1 => self.behavior_tab(a),
+            _ => self.files_tab(a),
         }
         let y = palette_y(a);
         if extra(a) > 0 {
@@ -1120,6 +1207,7 @@ mod tests {
         a.act(act, &mut os);
         assert_eq!(a.tab, 1);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
+        assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
         assert_eq!(toggle, Action::SoundCue(false));
         a.act(toggle, &mut os);
@@ -1136,7 +1224,7 @@ mod tests {
         assert_eq!(act, Action::Language(1));
         a.act(act, &mut os);
         assert_eq!(a.lang, 1);
-        for _ in 0..5 {
+        for _ in 0..6 {
             assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         }
         assert_eq!(input(&mut a, Input::Activate, 0., 0.), None);
@@ -1175,7 +1263,7 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 346., 99.).unwrap();
+        let act = click(&mut a, 238., 99.).unwrap();
         assert_eq!(act, Action::Tab(1));
         a.act(act, &mut os);
         assert_eq!(a.tab, 1);
@@ -1183,6 +1271,12 @@ mod tests {
         let toggle = click(&mut a, 100., 155.).unwrap();
         assert_eq!(toggle, Action::SoundCue(false));
         a.act(toggle, &mut os);
+        let act = click(&mut a, 380., 99.).unwrap();
+        assert_eq!(act, Action::Tab(2));
+        a.act(act, &mut os);
+        assert_eq!(a.tab, 2);
+        assert_eq!(height(&a), height0);
+        assert_eq!(click(&mut a, 200., 255.).unwrap(), Action::PickAudio);
         let act = click(&mut a, 130., 99.).unwrap();
         assert_eq!(act, Action::Tab(0));
         a.act(act, &mut os);
@@ -1274,6 +1368,21 @@ mod tests {
                 .save_png(path.join(format!("{name}.png")))
                 .unwrap();
         }
+        a.tab = 2;
+        render(&a, 1.).save_png(path.join("files.png")).unwrap();
+        a.audio_name = "meeting.wav".into();
+        a.audio_status = "Расшифровка…".into();
+        render(&a, 1.).save_png(path.join("files-busy.png")).unwrap();
+        a.audio_output = Some(std::path::PathBuf::from("/home/user/meeting.txt"));
+        a.audio_status = "Готово".into();
+        a.audio_text = "Готовый текст".into();
+        a.audio_done = true;
+        render(&a, 1.).save_png(path.join("files-done.png")).unwrap();
+        a.audio_name.clear();
+        a.audio_status.clear();
+        a.audio_output = None;
+        a.audio_text.clear();
+        a.audio_done = false;
         a.tab = 0;
         a.sources = vec![
             Source {

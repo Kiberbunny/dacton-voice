@@ -1,7 +1,7 @@
 //! Shared speech pipeline for Windows, Linux and macOS.
 use flate2::read::GzDecoder;
 use std::{io::Read, sync::OnceLock, time::Instant};
-use tinyasr::{Event, Files, Models, Options, Session, Word};
+use tinyasr::{Event, Files, Models, Options, Session, Vad, VadState, Word};
 
 pub const LANG: [&str; 3] = ["ru", "en", "uk"];
 pub const RATE: usize = tinyasr::SAMPLE_RATE as usize;
@@ -28,6 +28,16 @@ fn load() -> Result<Models, String> {
 pub fn models() -> Result<&'static Models, String> {
     static MODEL: OnceLock<Result<Models, String>> = OnceLock::new();
     MODEL.get_or_init(load).as_ref().map_err(Clone::clone)
+}
+
+fn load_vad() -> Result<&'static Vad, String> {
+    static VAD: OnceLock<Result<Vad, String>> = OnceLock::new();
+    VAD.get_or_init(|| {
+        let bytes = unzip(include_bytes!("../models/silero_vad.onnx.gz"))?;
+        Vad::from_onnx(&bytes).map_err(|e| e.to_string())
+    })
+    .as_ref()
+    .map_err(Clone::clone)
 }
 
 fn append(dst: &mut String, words: &[Word]) {
@@ -197,6 +207,61 @@ pub fn transcribe(data: &[f32], rate: u32, lang: usize) -> Result<String, String
     }
     speech.push(&cv.flush());
     Ok(speech.finish())
+}
+
+pub fn transcribe_audio(samples: &[f32], lang: usize) -> Result<String, String> {
+    if samples.is_empty() {
+        return Ok(String::new());
+    }
+    let vad = load_vad()?;
+    let mut state = VadState::new();
+    const CHUNK: usize = 512;
+    let mut active = vec![false; samples.len().div_ceil(CHUNK)];
+    let mut buf = [0.0f32; CHUNK];
+    for (i, part) in samples.chunks(CHUNK).enumerate() {
+        buf.fill(0.);
+        buf[..part.len()].copy_from_slice(part);
+        active[i] = vad.chunk(&mut state, &buf) >= 0.35;
+    }
+    let mut segments = Vec::new();
+    let mut start: Option<usize> = None;
+    let mut last_active = 0usize;
+    for (i, on) in active.iter().copied().enumerate() {
+        if on {
+            if start.is_none() {
+                start = Some(i);
+            }
+            last_active = i;
+        }
+        if let Some(s) = start {
+            let paused = !on && i.saturating_sub(last_active) > 16;
+            let too_long = (i + 1 - s) * CHUNK > LIMIT;
+            if paused || too_long {
+                segments.push((s, last_active + 1));
+                start = if on { Some(i) } else { None };
+                if on {
+                    last_active = i;
+                }
+            }
+        }
+    }
+    if let Some(s) = start {
+        segments.push((s, last_active + 1));
+    }
+    let margin = RATE / 5;
+    let mut out = String::new();
+    for (s, e) in segments {
+        let a = (s * CHUNK).saturating_sub(margin);
+        let b = ((e * CHUNK) + margin).min(samples.len());
+        let text = transcribe(&samples[a..b], RATE as u32, lang)?;
+        if !text.is_empty() {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(&text);
+        }
+    }
+    Ok(one_line(&out))
 }
 
 #[cfg(test)]

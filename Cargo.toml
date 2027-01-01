@@ -8,6 +8,8 @@ description = "Dacton Voice — локальная диктовка с TinyASR"
 [dependencies]
 tinyasr = { path = "vendor/tinyasr" }
 flate2 = "1.1"
+symphonia = { version = "0.6", features = ["mp3", "aac", "isomp4"] }
+rfd = "0.18"
 
 arboard = { version = "3.7", default-features = false }
 tiny-skia = "0.12"
