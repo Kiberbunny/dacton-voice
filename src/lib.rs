@@ -58,16 +58,18 @@ fn one_line(text: &str) -> String {
 
 /// Fixes mixed Latin/Cyrillic words produced by speech recognition.
 pub fn fix_mixed_script(text: &str) -> String {
-    const HYPHENS: [char; 3] = ['-', '‐', '‑'];
+    const IDENTIFIER_MARKS: [char; 4] = ['-', '‐', '‑', '_'];
     const MAP: [char; 26] = [
         'а', 'в', 'с', 'д', 'е', 'ф', 'г', 'н', 'и', 'j', 'к', 'л', 'м',
         'н', 'о', 'р', 'q', 'р', 'с', 'т', 'у', 'в', 'в', 'х', 'у', 'з',
     ];
     let mut out = String::with_capacity(text.len());
-    for word in text.split_inclusive(|c: char| !c.is_alphanumeric() && !HYPHENS.contains(&c)) {
-        if word.contains(HYPHENS)
-            || word.chars().filter(|&c| c.is_alphabetic() && matches!(c, '\u{0400}'..='\u{04FF}')).take(2).count() < 2
-            || !word.chars().any(|c| c.is_ascii_alphabetic())
+    for word in text.split_inclusive(|c: char| !c.is_alphanumeric() && !IDENTIFIER_MARKS.contains(&c)) {
+        // ponytail: fix likely single-letter slips; ambiguous plain words would need a lexicon.
+        if word.contains(IDENTIFIER_MARKS) || word.chars().any(char::is_numeric)
+            || word.chars().filter(|c| c.is_ascii_alphabetic()).take(2).count() != 1
+            || word.chars().filter(|&c| c.is_alphabetic() && matches!(c, '\u{0400}'..='\u{04FF}')).take(3).count() < 3
+            || !word.chars().any(|c| c.is_lowercase() && matches!(c, '\u{0400}'..='\u{04FF}'))
         {
             out.push_str(word);
         } else {
@@ -306,6 +308,8 @@ mod tests {
             super::one_line("Dиепсика, Виндоwс!\nDeepSeek Windows aс Dиепсика-тест"),
             "Диепсика, Виндовс! DeepSeek Windows aс Dиепсика-тест"
         );
+        let technical = "RISCовый x86совместимый pHметрия XССЗ pН реле_v TCP‑пакет";
+        assert_eq!(super::one_line(technical), technical);
     }
     use super::*;
     #[test]
