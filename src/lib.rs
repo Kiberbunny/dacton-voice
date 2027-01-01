@@ -286,6 +286,25 @@ fn one_line(text: &str) -> String {
         .collect()
 }
 
+fn append_segment(out: &mut String, text: &str) {
+    if text.is_empty() {
+        return;
+    }
+    let capitalize = out.ends_with(['.', '!', '?']);
+    if !out.is_empty() {
+        out.push(' ');
+    }
+    if capitalize
+        && let Some((i, letter)) = text.char_indices().find(|(_, c)| c.is_alphabetic())
+    {
+        out.push_str(&text[..i]);
+        out.extend(letter.to_uppercase());
+        out.push_str(&text[i + letter.len_utf8()..]);
+    } else {
+        out.push_str(text);
+    }
+}
+
 fn chat_punctuation(c: char) -> bool {
     matches!(c, ',' | '.' | '!' | '?' | ';' | ':' | '…')
 }
@@ -660,12 +679,7 @@ impl AudioStream {
             if cancel.load(Ordering::Relaxed) {
                 return Err("Отменено".into());
             }
-            if !text.is_empty() {
-                if !self.out.is_empty() {
-                    self.out.push(' ');
-                }
-                self.out.push_str(&text);
-            }
+            append_segment(&mut self.out, &text);
         }
         self.segment.clear();
         self.active_start = 0;
@@ -741,6 +755,19 @@ mod tests {
             one_line("Э-э, привет! Эм, ну вот, um hello hmm."),
             "привет! ну вот, hello"
         );
+    }
+
+    #[test]
+    fn capitalizes_segment_after_sentence_end() {
+        for mark in ['.', '!', '?'] {
+            let mut out = format!("Первое предложение{mark}");
+            append_segment(&mut out, "«второе» без точки");
+            append_segment(&mut out, "продолжается");
+            assert_eq!(
+                out,
+                format!("Первое предложение{mark} «Второе» без точки продолжается")
+            );
+        }
     }
 
     #[test]
