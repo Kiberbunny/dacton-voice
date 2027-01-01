@@ -114,6 +114,7 @@ fn resolve_microphones() {
 }
 pub enum Event {
     Ready,
+    CaptureClosed,
     Level(f32),
     Preview(String, String),
     Complete(Result<String, String>),
@@ -263,6 +264,8 @@ impl Drop for Recording {
     }
 }
 type Packet = Result<Vec<f32>, String>;
+const PACKET_WAIT: Duration = Duration::from_millis(25);
+const STOP_TAIL: Duration = Duration::from_millis(120);
 
 fn listen(
     lang: usize,
@@ -270,12 +273,15 @@ fn listen(
     flag: &AtomicU8,
     tx: &mpsc::Sender<Event>,
 ) -> Result<String, String> {
+    if flag.load(Ordering::Acquire) == 2 {
+        return Ok(String::new());
+    }
     let (send, recv) = mpsc::sync_channel::<Packet>(256);
     let broken = Arc::new(AtomicU8::new(0));
     #[cfg(target_os = "macos")]
     {
         super::mac::microphone()?;
-        if flag.load(Ordering::Acquire) != 0 {
+        if flag.load(Ordering::Acquire) == 2 {
             return Ok(String::new());
         }
     }
@@ -310,16 +316,16 @@ fn listen(
     let mut previous = (String::new(), String::new());
     let mut n = 0;
     let mut buf = Vec::new();
-    loop {
+    let deadline = loop {
         match flag.load(Ordering::Acquire) {
             2 => return Ok(String::new()),
-            1 => break,
+            1 => break Some(Instant::now() + STOP_TAIL),
             _ => {}
         }
         if broken.load(Ordering::Relaxed) != 0 {
             return Err("Потерян сигнал с микрофона".into());
         }
-        match recv.recv_timeout(Duration::from_millis(25)) {
+        match recv.recv_timeout(PACKET_WAIT) {
             Ok(chunk) => {
                 buf.extend(cv.push(&chunk?));
                 last_packet = Instant::now();
@@ -345,22 +351,56 @@ fn listen(
         }
         buf.clear();
         if n >= LIMIT {
-            break;
+            break None;
         }
+    };
+    // Keep receiving without running live inference inside the Stop window.
+    if let Some(deadline) = deadline {
+        receive_tail(&recv, flag, deadline, |chunk| buf.extend(cv.push(&chunk)))?;
     }
     drop(stream);
-    // Finish packets received up to the hotkey. A disconnect after shutdown is expected.
+    if flag.load(Ordering::Acquire) == 2 {
+        return Ok(String::new());
+    }
+    let _ = tx.send(Event::CaptureClosed);
+    // Finish packets already queued. A disconnect after shutdown is expected.
     for packet in recv.try_iter() {
         if flag.load(Ordering::Acquire) == 2 {
             return Ok(String::new());
         }
         buf.extend(cv.push(&packet?));
     }
+    if broken.load(Ordering::Relaxed) != 0 {
+        return Err("Потерян сигнал с микрофона".into());
+    }
     buf.extend(cv.flush());
+    if flag.load(Ordering::Acquire) == 2 {
+        return Ok(String::new());
+    }
     if !buf.is_empty() {
         speech.push(&buf);
     }
     Ok(speech.finish())
+}
+
+fn receive_tail(
+    recv: &Receiver<Packet>,
+    flag: &AtomicU8,
+    deadline: Instant,
+    mut accept: impl FnMut(Vec<f32>),
+) -> Result<(), String> {
+    while flag.load(Ordering::Acquire) != 2 {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+        match recv.recv_timeout(remaining.min(PACKET_WAIT)) {
+            Ok(packet) if flag.load(Ordering::Acquire) != 2 => accept(packet?),
+            Ok(_) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    }
+    Ok(())
 }
 
 fn deliver(send: &SyncSender<Packet>, broken: &AtomicU8, samples: Vec<f32>) {
@@ -440,12 +480,15 @@ fn open(
 }
 
 #[cfg(target_os = "linux")]
-struct AudioPipe(std::process::Child);
+struct AudioPipe(std::process::Child, Option<std::thread::JoinHandle<()>>);
 #[cfg(target_os = "linux")]
 impl Drop for AudioPipe {
     fn drop(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
+        if let Some(reader) = self.1.take() {
+            let _ = reader.join();
+        }
     }
 }
 
@@ -510,24 +553,44 @@ fn open(
         else {
             continue;
         };
-        let mut stream = AudioPipe(child);
+        let mut stream = AudioPipe(child, None);
         std::thread::sleep(Duration::from_millis(70));
         if !matches!(stream.0.try_wait(), Ok(None)) {
             continue;
         }
         let mut out = stream.0.stdout.take().unwrap();
-        std::thread::spawn(move || {
+        stream.1 = Some(std::thread::spawn(move || {
+            use std::io::ErrorKind;
             let mut buf = [0u8; 1280];
-            while out.read_exact(&mut buf).is_ok() {
-                let samples = buf
+            let mut filled = 0;
+            loop {
+                let done = match out.read(&mut buf[filled..]) {
+                    Ok(0) => true,
+                    Ok(n) => {
+                        filled += n;
+                        false
+                    }
+                    Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                    Err(_) => true,
+                };
+                if !done && filled < buf.len() {
+                    continue;
+                }
+                let samples: Vec<_> = buf[..filled]
                     .as_chunks::<2>()
                     .0
                     .iter()
                     .map(|x| i16::from_le_bytes([x[0], x[1]]) as f32 / 32768.)
                     .collect();
-                deliver(&send, &broken, samples);
+                if !samples.is_empty() {
+                    deliver(&send, &broken, samples);
+                }
+                if done {
+                    break;
+                }
+                filled = 0;
             }
-        });
+        }));
         return Ok((stream, RATE as u32));
     }
     Err(if source.is_empty() {
@@ -541,6 +604,28 @@ fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn stop_accepts_queued_tail_but_cancel_and_expiration_do_not() {
+        let (tx, rx) = mpsc::channel();
+        tx.send(Ok(vec![0.5])).unwrap();
+        drop(tx);
+        let flag = AtomicU8::new(2);
+        receive_tail(&rx, &flag, Instant::now() + STOP_TAIL, |_| {
+            panic!("cancel accepted a packet")
+        })
+        .unwrap();
+        flag.store(1, Ordering::Release);
+        receive_tail(&rx, &flag, Instant::now(), |_| {
+            panic!("expired deadline accepted a packet")
+        })
+        .unwrap();
+        let mut samples = Vec::new();
+        receive_tail(&rx, &flag, Instant::now() + STOP_TAIL, |chunk| {
+            samples.extend(chunk);
+        })
+        .unwrap();
+        assert_eq!(samples, [0.5]);
+    }
     #[test]
     fn overflow_is_reported() {
         let (tx, _rx) = mpsc::sync_channel(1);

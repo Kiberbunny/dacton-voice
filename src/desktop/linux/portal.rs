@@ -4,7 +4,10 @@
 use super::{Action, App, Desktop};
 use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut, Shortcut};
 use futures_util::StreamExt;
-use std::sync::mpsc;
+use std::{
+    os::unix::net::UnixDatagram,
+    sync::{Arc, mpsc},
+};
 use tokio::sync::mpsc as async_channel;
 
 const ID: &str = "dacton-voice-toggle";
@@ -26,17 +29,22 @@ fn label(list: &[Shortcut]) -> String {
 }
 
 impl Portal {
-    pub fn spawn() -> Self {
+    pub fn spawn(wake: Arc<UnixDatagram>) -> Self {
         let (tx, events) = mpsc::channel();
         let (configure, cmd) = async_channel::channel(1);
         std::thread::spawn(move || {
+            let send = |event| {
+                if tx.send(event).is_ok() {
+                    let _ = wake.send(&[0]);
+                }
+            };
             if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
             {
-                let _ = rt.block_on(run(&tx, cmd));
+                let _ = rt.block_on(run(&send, cmd));
             }
-            let _ = tx.send(Event::Unavailable);
+            send(Event::Unavailable);
         });
         Self { events, configure }
     }
@@ -59,7 +67,7 @@ impl Portal {
 }
 
 async fn run(
-    tx: &mpsc::Sender<Event>,
+    send: &impl Fn(Event),
     mut configure: async_channel::Receiver<()>,
 ) -> Result<(), ashpd::Error> {
     let portal = GlobalShortcuts::new().await?;
@@ -80,7 +88,7 @@ async fn run(
             .await?
             .response()?;
         if !requested && !old.shortcuts().iter().any(|entry| entry.id() == ID) {
-            let _ = tx.send(Event::Available(String::new()));
+            send(Event::Available(String::new()));
             if configure.recv().await.is_none() {
                 return Ok(());
             }
@@ -95,11 +103,11 @@ async fn run(
             .await?;
         match result.response() {
             Ok(reply) => {
-                let _ = tx.send(Event::Available(label(reply.shortcuts())));
+                send(Event::Available(label(reply.shortcuts())));
             }
             Err(_) => {
                 let _ = session.close().await;
-                let _ = tx.send(Event::Available(String::new()));
+                send(Event::Available(String::new()));
                 if configure.recv().await.is_none() {
                     return Ok(());
                 }
@@ -111,19 +119,19 @@ async fn run(
             tokio::select! {
                 Some(event)=activations.next()=>{
                     if event.shortcut_id()==ID && path.as_deref()==Some(event.session_handle().as_str()){
-                        let _=tx.send(Event::Toggle);
+                        send(Event::Toggle);
                     }
                 }
                 Some(event)=changes.next()=>{
                     if path.as_deref()==Some(event.session_handle().as_str()){
-                        let _=tx.send(Event::Available(label(event.shortcuts())));
+                        send(Event::Available(label(event.shortcuts())));
                     }
                 }
                 _=closed.next()=>return Ok(()),
                 request=configure.recv()=>{
                     if request.is_none(){return Ok(());}
                     if portal.version()<2 || portal.configure_shortcuts(&session,None,Default::default()).await.is_err(){
-                        let _=tx.send(Event::ConfigureFailed);
+                        send(Event::ConfigureFailed);
                     }
                 }
             }

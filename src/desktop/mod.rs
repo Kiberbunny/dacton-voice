@@ -633,9 +633,7 @@ impl App {
                     self.last_text.clear();
                 }
                 if self.mode.active() {
-                    if self.recording.is_some() && self.sound_cue {
-                        audio::cue(false);
-                    }
+                    self.recording = None;
                     self.retract(os);
                 }
                 self.stop(os);
@@ -645,9 +643,6 @@ impl App {
             Toggle if self.mode == Mode::Busy => {}
             Toggle if self.recording.is_some() => {
                 self.recording.as_ref().unwrap().finish();
-                if self.sound_cue {
-                    audio::cue(false);
-                }
                 self.mode(Mode::Busy);
             }
             Toggle => {
@@ -873,6 +868,17 @@ impl App {
         self.message(reason, recover);
     }
 
+    #[cfg(target_os = "linux")]
+    fn idle(&self) -> bool {
+        self.mode == Mode::Hidden
+            && !self.prefs.open
+            && self.recording.is_none()
+            && !self.pending
+            && self.audio_job.is_none()
+            && self.expires.is_none()
+            && self.fetching.is_none()
+    }
+
     fn tick(&mut self, os: &mut impl System) {
         self.collect_sources();
         if self.last_time.elapsed() > Duration::from_secs(300) && !self.last_text.is_empty() {
@@ -946,6 +952,11 @@ impl App {
             match event {
                 Event::Ready if self.mode == Mode::Opening => self.mode(Mode::Live),
                 Event::Ready => {}
+                Event::CaptureClosed => {
+                    if self.mode == Mode::Busy && self.sound_cue {
+                        audio::cue(false);
+                    }
+                }
                 Event::Level(rms) => self.meter.sample(rms, Instant::now()),
                 Event::Preview(t, c) => {
                     self.draft = t;

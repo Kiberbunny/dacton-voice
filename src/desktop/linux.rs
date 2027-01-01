@@ -5,6 +5,7 @@ use super::{
     preferences::{self as prefs, Input},
     preset, ui,
 };
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use x11rb::wrapper::ConnectionExt as _;
 mod portal;
 mod settings;
@@ -16,6 +17,7 @@ use std::{
     os::unix::{fs::DirBuilderExt, net::UnixDatagram},
     path::PathBuf,
     process::{Command, Stdio},
+    sync::Arc,
     time::Duration,
 };
 use x11rb::{
@@ -205,6 +207,9 @@ impl X {
         result
     }
     fn events(&mut self, a: &mut App) -> Any<Vec<Action>> {
+        self.read_events(a, true)
+    }
+    fn read_events(&mut self, a: &mut App, check_release: bool) -> Any<Vec<Action>> {
         let mut actions = vec![];
         while let Some(event) = self.c.poll_for_event()? {
             if self.panel.event(&self.c, &event, a, &mut actions)? {
@@ -252,7 +257,7 @@ impl X {
                 _ => {}
             }
         }
-        if self.pressed != 0 {
+        if check_release && self.pressed != 0 {
             let map = self.c.query_keymap()?.reply()?.keys;
             if map[(self.pressed / 8) as usize] & (1 << (self.pressed % 8)) == 0 {
                 self.pressed = 0;
@@ -500,11 +505,19 @@ impl Drop for Socket {
 struct Tray {
     rows: Vec<Menu>,
     tx: std::sync::mpsc::Sender<Action>,
+    wake: Arc<UnixDatagram>,
+}
+impl Tray {
+    fn send(&self, action: Action) {
+        if self.tx.send(action).is_ok() {
+            let _ = self.wake.send(&[0]);
+        }
+    }
 }
 impl ksni::Tray for Tray {
     const MENU_ON_ACTIVATE: bool = false;
     fn activate(&mut self, _x: i32, _y: i32, _token: Option<String>) {
-        let _ = self.tx.send(Action::Settings);
+        self.send(Action::Settings);
     }
     fn id(&self) -> String {
         "dacton-voice".into()
@@ -551,7 +564,7 @@ impl ksni::Tray for Tray {
                     .into(),
                     Menu::Item(label, act, on) => {
                         let activate = Box::new(move |t: &mut Tray, _: Option<String>| {
-                            let _ = t.tx.send(act);
+                            t.send(act);
                         });
                         if let Some(checked) = on {
                             CheckmarkItem {
@@ -628,10 +641,15 @@ fn main_loop() -> Any<()> {
     app.act(first, &mut os);
     use ksni::blocking::TrayMethods;
     let (tx, rx) = std::sync::mpsc::channel();
+    let (wake_rx, wake_tx) = UnixDatagram::pair()?;
+    wake_rx.set_nonblocking(true)?;
+    wake_tx.set_nonblocking(true)?;
+    let wake_tx = Arc::new(wake_tx);
     let mut rows = app.menu();
     let tray = Tray {
         rows: rows.clone(),
         tx,
+        wake: wake_tx.clone(),
     }
     .assume_sni_available(true)
     .spawn()
@@ -639,9 +657,12 @@ fn main_loop() -> Any<()> {
     .ok();
     let mut prev = Mode::Hidden;
     let mut native = None;
-    let portal = wayland.then(portal::Portal::spawn);
+    let portal = wayland.then(|| portal::Portal::spawn(wake_tx));
     while !app.quit {
         let mut buf = [0; 32];
+        // Clear wakeups before draining the queues. A racing sender either has
+        // work in a queue already or leaves a datagram to wake the next poll.
+        while wake_rx.recv(&mut buf).is_ok() {}
         while let Ok(n) = sock.recv(&mut buf) {
             if let Some(act) = action(&buf[..n]) {
                 if act != Action::Hide {
@@ -695,14 +716,53 @@ fn main_loop() -> Any<()> {
             prev = app.mode;
             app.dirty = false;
         }
+        if app.quit {
+            break;
+        }
+        // A synchronous X11 reply (e.g. during redraw) can buffer hotkey
+        // events inside x11rb even when its socket is no longer readable.
+        if app.idle()
+            && let Some(x) = &mut os.x
+        {
+            let actions = x.read_events(&mut app, false)?;
+            if !actions.is_empty() || app.dirty {
+                for act in actions {
+                    app.act(act, &mut os);
+                }
+                continue;
+            }
+        }
         let ms = if app.prefs.open {
             15
-        } else if app.mode == Mode::Hidden {
+        } else if app.idle() && os.x.as_ref().is_some_and(|x| x.pressed != 0) {
+            // Key release is checked with QueryKeymap under the passive grab.
             100
+        } else if app.idle() {
+            500
         } else {
             16
         };
-        std::thread::sleep(Duration::from_millis(ms));
+        let mut fds = [
+            PollFd::new(&sock, PollFlags::IN),
+            PollFd::new(&wake_rx, PollFlags::IN),
+            PollFd::new(&sock, PollFlags::IN),
+        ];
+        let count = if let Some(x) = &os.x {
+            fds[2] = PollFd::new(x.c.stream(), PollFlags::IN);
+            3
+        } else {
+            2
+        };
+        match poll(
+            &mut fds[..count],
+            Some(&Timespec {
+                tv_sec: 0,
+                tv_nsec: ms * 1_000_000,
+            }),
+        ) {
+            Ok(_) | Err(rustix::io::Errno::INTR) => {}
+            Err(e) => return Err(e.into()),
+        }
     }
     Ok(())
 }
