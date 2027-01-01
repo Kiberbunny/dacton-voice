@@ -346,6 +346,7 @@ struct App {
     audio_output: Option<PathBuf>,
     audio_text: String,
     audio_status: String,
+    audio_started: Option<Instant>,
     audio_job: Option<files::Job>,
     audio_done: bool,
 }
@@ -413,6 +414,7 @@ impl App {
             audio_output: None,
             audio_text: String::new(),
             audio_status: String::new(),
+            audio_started: None,
             audio_job: None,
             audio_done: false,
         };
@@ -766,7 +768,8 @@ impl App {
                 self.audio_name = name;
                 self.audio_output = Some(output);
                 self.audio_text.clear();
-                self.audio_status = "Расшифровка…".into();
+                self.audio_status = "Расшифровка… 0 с".into();
+                self.audio_started = Some(Instant::now());
                 self.audio_done = false;
                 self.audio_job = Some(files::spawn(path, self.lang));
             }
@@ -886,6 +889,7 @@ impl App {
             Err(TryRecvError::Disconnected) => Some(Err("Ошибка обработки".into())),
         });
         if let Some(result) = outcome {
+            let elapsed = self.audio_started.take().map(|t| t.elapsed());
             self.audio_job = None;
             self.dirty = true;
             match result {
@@ -898,7 +902,10 @@ impl App {
                     match written {
                         Some(Ok(())) => {
                             self.audio_text = text.clone();
-                            self.audio_status = "Готово".into();
+                            self.audio_status = format!(
+                                "Готово ({})",
+                                format_audio_elapsed(elapsed.unwrap_or_default())
+                            );
                             self.audio_done = true;
                             let _ = os.copy(&text);
                             os.notify("Расшифровка файла готова");
@@ -909,6 +916,18 @@ impl App {
                 }
                 Err(e) if e == "Отменено" => self.audio_status = "Отменено".into(),
                 Err(e) => self.audio_status = format!("Ошибка: {e}"),
+            }
+        }
+        if let Some(started) = self.audio_started
+            && self
+                .audio_job
+                .as_ref()
+                .is_some_and(|job| !job.cancel.load(Ordering::Relaxed))
+        {
+            let status = format!("Расшифровка… {} с", started.elapsed().as_secs());
+            if self.audio_status != status {
+                self.audio_status = status;
+                self.dirty = true;
             }
         }
         if !self.mode.active() {
@@ -1008,6 +1027,15 @@ fn update(
     }
     os.insert(rest).map_err(Into::into)
 }
+
+fn format_audio_elapsed(elapsed: Duration) -> String {
+    if elapsed < Duration::from_secs(60) {
+        format!("{:.1} с", elapsed.as_secs_f64())
+    } else {
+        let secs = elapsed.as_secs();
+        format!("{} мин {} с", secs / 60, secs % 60)
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1057,6 +1085,24 @@ mod tests {
         app.pending = true;
         app.last_text = "Привет".into();
         (app, os)
+    }
+    #[test]
+    fn audio_elapsed_status_and_result_format() {
+        assert_eq!(format_audio_elapsed(Duration::from_millis(12_400)), "12.4 с");
+        assert_eq!(format_audio_elapsed(Duration::from_secs(60)), "1 мин 0 с");
+        assert_eq!(format_audio_elapsed(Duration::from_secs(75)), "1 мин 15 с");
+
+        let mut os = Mock::default();
+        let mut app = App::new(&mut os);
+        let (_tx, rx) = std::sync::mpsc::channel();
+        app.audio_job = Some(files::Job {
+            rx,
+            cancel: Default::default(),
+        });
+        app.audio_started = Some(Instant::now() - Duration::from_secs(2));
+        app.audio_status = "Расшифровка… 0 с".into();
+        app.tick(&mut os);
+        assert_eq!(app.audio_status, "Расшифровка… 2 с");
     }
     #[test]
     fn empty_or_cancelled_file_does_not_overwrite_transcript() {

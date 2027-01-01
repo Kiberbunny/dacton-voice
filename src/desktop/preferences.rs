@@ -1382,11 +1382,11 @@ mod tests {
             rx,
             cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         });
-        a.audio_status = "Расшифровка…".into();
+        a.audio_status = "Расшифровка… 5 с".into();
         render(&a, 1.).save_png(path.join("files-busy.png")).unwrap();
         a.audio_job = None;
         a.audio_output = Some(std::path::PathBuf::from("/home/user/meeting.txt"));
-        a.audio_status = "Готово".into();
+        a.audio_status = "Готово (12.4 с)".into();
         a.audio_text = "Готовый текст".into();
         a.audio_done = true;
         render(&a, 1.).save_png(path.join("files-done.png")).unwrap();
