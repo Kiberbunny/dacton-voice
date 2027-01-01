@@ -50,6 +50,8 @@ enum Action {
     Language(usize),
     Live(bool),
     SoundCue(bool),
+    AutoPaste(bool),
+    CopyToClipboard(bool),
     CopyPrompt(bool),
     Tab(usize),
     PickAudio,
@@ -112,7 +114,7 @@ trait System {
     fn revise(&mut self, _old: &str, _new: &str) -> Result<(), WriteError> {
         Err("Поле изменилось".into())
     }
-    fn insert(&mut self, text: &str) -> Result<(), &'static str>;
+    fn insert(&mut self, text: &str, preserve_clipboard: bool) -> Result<(), &'static str>;
     fn copy(&mut self, text: &str) -> Result<(), &'static str> {
         arboard::Clipboard::new()
             .and_then(|mut c| c.set_text(text))
@@ -124,12 +126,12 @@ trait System {
     fn wayland(&self) -> bool {
         false
     }
-    fn pick_audio(&mut self) -> Option<PathBuf> {
-        rfd::FileDialog::new()
+    fn pick_audio(&mut self) -> Result<Option<PathBuf>, String> {
+        Ok(rfd::FileDialog::new()
             .add_filter("Аудио", &files::EXTENSIONS)
-            .pick_file()
+            .pick_file())
     }
-    fn save_transcript(&mut self, default_path: &Path) -> Option<PathBuf> {
+    fn save_transcript(&mut self, default_path: &Path) -> Result<Option<PathBuf>, String> {
         let mut dialog = rfd::FileDialog::new().add_filter("Текст", &["txt"]);
         if let Some(name) = default_path.file_name().and_then(|n| n.to_str()) {
             dialog = dialog.set_file_name(name);
@@ -137,7 +139,7 @@ trait System {
         if let Some(dir) = default_path.parent() {
             dialog = dialog.set_directory(dir);
         }
-        dialog.save_file()
+        Ok(dialog.save_file())
     }
     fn open_file(&mut self, path: &Path) -> Result<(), &'static str> {
         let status = if cfg!(target_os = "windows") {
@@ -315,6 +317,8 @@ struct App {
     bound: bool,
     live: bool,
     sound_cue: bool,
+    auto_paste: bool,
+    copy_to_clipboard: bool,
     copy_prompt: bool,
     wayland: bool,
     portal_label: Option<String>,
@@ -383,6 +387,8 @@ impl App {
             bound,
             live,
             sound_cue: read_sound_cue(&data),
+            auto_paste: option(&data, "auto_paste ") != Some("0"),
+            copy_to_clipboard: option(&data, "copy_to_clipboard ") != Some("0"),
             copy_prompt: read_copy_prompt(&data),
             wayland,
             portal_label: None,
@@ -481,6 +487,7 @@ impl App {
         } else {
             "sound_cue 0\n"
         });
+        data.push_str(&format!("auto_paste {}\ncopy_to_clipboard {}\n", self.auto_paste as u8, self.copy_to_clipboard as u8));
         if !self.source.id.is_empty() {
             data.push_str(&format!(
                 "source {}\nname {}\n",
@@ -651,9 +658,9 @@ impl App {
                 self.changed_focus = false;
                 self.status.clear();
 
-                if !self.wayland && self.anchor.0 != 0 {
+                if self.auto_paste && !self.wayland && self.anchor.0 != 0 {
                     self.input = os.begin();
-                    if self.input == InputMode::Blocked {
+                    if self.input == InputMode::Blocked && !self.copy_to_clipboard {
                         self.stop(os);
                         self.message("Выберите доступное поле ввода", false);
                         return;
@@ -748,12 +755,18 @@ impl App {
                 }
             }
             PickAudio if !self.mode.active() && self.audio_job.is_none() => {
-                let Some(path) = os.pick_audio() else {
-                    return;
-                };
-                let default = path.with_extension("txt");
-                let Some(output) = os.save_transcript(&default) else {
-                    return;
+                let (path, output) = match os.pick_audio().and_then(|path| {
+                    let Some(path) = path else { return Ok(None) };
+                    os.save_transcript(&path.with_extension("txt"))
+                        .map(|output| output.map(|output| (path, output)))
+                }) {
+                    Ok(Some(paths)) => paths,
+                    Ok(None) => return,
+                    Err(error) => {
+                        self.audio_status = error;
+                        self.dirty = true;
+                        return;
+                    }
                 };
                 let name = path
                     .file_name()
@@ -767,6 +780,7 @@ impl App {
                 self.audio_started = Some(Instant::now());
                 self.audio_done = false;
                 self.audio_job = Some(files::spawn(path, self.lang));
+                self.dirty = true;
             }
             CancelAudio if !self.mode.active() && self.audio_job.is_some() => {
                 if let Some(job) = &self.audio_job {
@@ -795,12 +809,23 @@ impl App {
                 }
                 self.save();
             }
+            AutoPaste(on) if !self.mode.active() => {
+                self.auto_paste = on;
+                self.save();
+            }
+            CopyToClipboard(on) if !self.mode.active() => {
+                self.copy_to_clipboard = on;
+                self.save();
+            }
             _ => {}
         }
     }
     // Keep draining recognition events while the editor catches up. A recheck
     // always uses the latest hypothesis or final result, never a queued edit.
     fn write_latest(&mut self, os: &mut impl System) -> Option<Result<(), &'static str>> {
+        if self.input == InputMode::Blocked {
+            return Some(Err("Выберите доступное поле ввода"));
+        }
         let next = if self.pending {
             &self.last_text
         } else if self.input == InputMode::Editable {
@@ -826,7 +851,7 @@ impl App {
                 .then_some(Err("Зажаты клавиши"));
         }
         self.recheck_at = None;
-        match update(os, self.input, &self.written, next) {
+        match update(os, self.input, &self.written, next, !self.copy_to_clipboard) {
             Ok(()) => {
                 if !self.pending {
                     self.written.clone_from(next);
@@ -984,7 +1009,7 @@ impl App {
             self.dirty = true;
         }
         if !self.pending {
-            if self.live
+            if self.auto_paste && self.live
                 && !self.wayland
                 && self.mode == Mode::Live
                 && !self.changed_focus
@@ -994,21 +1019,19 @@ impl App {
             }
             return;
         }
-        if self.wayland {
-            let outcome = os.copy(&self.last_text);
-            self.stop(os);
-            match outcome {
-                Ok(()) => self.copied(),
-                Err(e) => self.message(e, true),
-            }
-            return;
-        }
-        let Some(outcome) = self.write_latest(os) else {
-            return;
+        let paste = if self.auto_paste && !self.wayland {
+            let Some(outcome) = self.write_latest(os) else { return };
+            outcome
+        } else {
+            Ok(())
         };
+        let copied = self.copy_to_clipboard.then(|| os.copy(&self.last_text));
         self.stop(os);
-        match outcome {
-            Err(e) if self.copy_prompt => self.message(e, true),
+        match (paste, copied) {
+            (_, Some(Err(e))) => self.message(e, true),
+            (Err(_), Some(Ok(()))) => self.copied(),
+            (_, Some(Ok(()))) if self.wayland || !self.auto_paste => self.copied(),
+            (Err(e), _) if self.copy_prompt => self.message(e, true),
             _ => self.mode(Mode::Hidden),
         }
     }
@@ -1028,6 +1051,7 @@ fn update(
     mode: InputMode,
     written: &str,
     next: &str,
+    preserve_clipboard: bool,
 ) -> Result<(), WriteError> {
     if mode == InputMode::Editable {
         return os.revise(written, next);
@@ -1036,7 +1060,7 @@ fn update(
     if rest.is_empty() {
         return Ok(());
     }
-    os.insert(rest).map_err(Into::into)
+    os.insert(rest, preserve_clipboard).map_err(Into::into)
 }
 
 fn format_audio_elapsed(elapsed: Duration) -> String {
@@ -1076,7 +1100,7 @@ mod tests {
                 Err(WriteError::Unconfirmed)
             }
         }
-        fn insert(&mut self, t: &str) -> Result<(), &'static str> {
+        fn insert(&mut self, t: &str, _: bool) -> Result<(), &'static str> {
             self.typed += t;
             Ok(())
         }
@@ -1091,11 +1115,38 @@ mod tests {
             ..Default::default()
         };
         let mut app = App::new(&mut os);
+        app.copy_to_clipboard = false;
         app.anchor = os.focus();
         app.mode(Mode::Busy);
         app.pending = true;
         app.last_text = "Привет".into();
         (app, os)
+    }
+    #[test]
+    fn final_output_options_are_independent() {
+        let mut defaults = App::new(&mut Mock::default());
+        assert!(defaults.auto_paste && defaults.copy_to_clipboard);
+        defaults.auto_paste = false;
+        assert_eq!(option(&defaults.config(), "auto_paste "), Some("0"));
+        assert_eq!(option(&defaults.config(), "copy_to_clipboard "), Some("1"));
+        defaults.auto_paste = true;
+        defaults.copy_to_clipboard = false;
+        assert_eq!(option(&defaults.config(), "auto_paste "), Some("1"));
+        assert_eq!(option(&defaults.config(), "copy_to_clipboard "), Some("0"));
+        for (paste, copy) in [(false, false), (false, true), (true, false), (true, true)] {
+            for available in [false, true] {
+                let (mut app, mut os) = pending();
+                app.auto_paste = paste;
+                app.copy_to_clipboard = copy;
+                if !available {
+                    app.input = InputMode::Blocked;
+                }
+                os.copied = Some("existing".into());
+                app.tick(&mut os);
+                assert_eq!(os.typed, if paste && available { "Привет" } else { "" });
+                assert_eq!(os.copied.as_deref(), Some(if copy { "Привет" } else { "existing" }));
+            }
+        }
     }
     #[test]
     fn audio_elapsed_status_and_result_format() {

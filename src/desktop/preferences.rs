@@ -33,8 +33,10 @@ const FILE_OPEN: Area = [244., 430., 204., 42.];
 const LIVE_ROW: Area = [26., 330., 424., 44.];
 const COPY_ROW: Area = [26., 374., 424., 44.];
 const SOUND_ROW: Area = [26., 136., 424., 56.];
-const CARD_TOP: f32 = 208.;
-const CARD_HEIGHT: f32 = 210.;
+const AUTO_PASTE_ROW: Area = [26., 192., 424., 48.];
+const CLIPBOARD_ROW: Area = [26., 240., 424., 48.];
+const CARD_TOP: f32 = 304.;
+const CARD_HEIGHT: f32 = 190.;
 const VISIBLE: usize = 5;
 // Without a floating strip (e.g. native Wayland) there is no prompt to configure.
 fn base_height(a: &App) -> u32 {
@@ -233,6 +235,8 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
         list.push((CustomColor, hex_field(y)));
     } else if a.tab == 1 {
         list.push((SoundCue(!a.sound_cue), SOUND_ROW));
+        list.push((AutoPaste(!a.auto_paste), AUTO_PASTE_ROW));
+        list.push((CopyToClipboard(!a.copy_to_clipboard), CLIPBOARD_ROW));
     } else {
         if a.audio_job.is_some() {
             list.push((CancelAudio, PICK_ROW));
@@ -272,6 +276,8 @@ fn same(a: Action, b: Action) -> bool {
             (a, b),
             (Action::Live(_), Action::Live(_))
                 | (Action::SoundCue(_), Action::SoundCue(_))
+                | (Action::AutoPaste(_), Action::AutoPaste(_))
+                | (Action::CopyToClipboard(_), Action::CopyToClipboard(_))
                 | (Action::CopyPrompt(_), Action::CopyPrompt(_))
                 | (Action::Login(_), Action::Login(_))
         )
@@ -1007,6 +1013,7 @@ impl Art {
             SECONDARY,
         );
         self.switch(a, Action::SoundCue(!a.sound_cue), a.sound_cue, 165.);
+        self.output_switches(a);
         let y = CARD_TOP;
         self.cv.rect([28., y, 420., CARD_HEIGHT], 9., 0x101215);
         self.text("ДВИЖОК", 44., y + 24., 11., 1, SECONDARY);
@@ -1026,6 +1033,19 @@ impl Art {
         self.text("Логи", 44., y + 147., 12., 0, SECONDARY);
         let logs = self.fit(logs_location(), 12., 0, 380.);
         self.text(&logs, 44., y + 166., 12., 0, INK);
+    }
+    fn output_switches(&mut self, a: &App) {
+        let paste = AUTO_PASTE_ROW[1] + 24.;
+        let copy = CLIPBOARD_ROW[1] + 24.;
+        if a.wayland {
+            self.text("Вставлять текст в активное поле", 28., paste - 9., 15., 1, INK);
+            self.text("В Wayland вставка вручную: Ctrl + V", 28., paste + 10., 12., 0, SECONDARY);
+        } else {
+            self.text("Вставлять текст в активное поле", 28., paste, 15., 1, INK);
+        }
+        self.switch(a, Action::AutoPaste(!a.auto_paste), a.auto_paste, paste);
+        self.text("Копировать результат в буфер обмена", 28., copy, 15., 1, INK);
+        self.switch(a, Action::CopyToClipboard(!a.copy_to_clipboard), a.copy_to_clipboard, copy);
     }
     fn button(&mut self, a: &App, act: Action, r: Area, label: &str, enabled: bool) {
         if enabled {

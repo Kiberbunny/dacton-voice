@@ -47,12 +47,44 @@ fn append(dst: &mut String, words: &[Word]) {
 }
 
 fn one_line(text: &str) -> String {
-    text.split_whitespace()
+    let line: String = text.split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .chars()
         .filter(|c| !c.is_control())
-        .collect()
+        .collect();
+    fix_mixed_script(&line)
+}
+
+/// Fixes mixed Latin/Cyrillic words produced by speech recognition.
+pub fn fix_mixed_script(text: &str) -> String {
+    const HYPHENS: [char; 3] = ['-', '‐', '‑'];
+    const MAP: [char; 26] = [
+        'а', 'в', 'с', 'д', 'е', 'ф', 'г', 'н', 'и', 'j', 'к', 'л', 'м',
+        'н', 'о', 'р', 'q', 'р', 'с', 'т', 'у', 'в', 'в', 'х', 'у', 'з',
+    ];
+    let mut out = String::with_capacity(text.len());
+    for word in text.split_inclusive(|c: char| !c.is_alphanumeric() && !HYPHENS.contains(&c)) {
+        if word.contains(HYPHENS)
+            || word.chars().filter(|&c| c.is_alphabetic() && matches!(c, '\u{0400}'..='\u{04FF}')).take(2).count() < 2
+            || !word.chars().any(|c| c.is_ascii_alphabetic())
+        {
+            out.push_str(word);
+        } else {
+            out.extend(word.chars().map(|c| {
+                if !c.is_ascii_alphabetic() {
+                    return c;
+                }
+                let mapped = MAP[(c.to_ascii_lowercase() as u8 - b'a') as usize];
+                if c.is_ascii_uppercase() {
+                    mapped.to_uppercase().next().unwrap_or(c)
+                } else {
+                    mapped
+                }
+            }));
+        }
+    }
+    out
 }
 
 pub struct Speech {
@@ -268,6 +300,13 @@ pub fn transcribe_audio(samples: &[f32], lang: usize) -> Result<String, String> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn normalizes_mixed_script_in_transcript_output() {
+        assert_eq!(
+            super::one_line("Dиепсика, Виндоwс!\nDeepSeek Windows aс Dиепсика-тест"),
+            "Диепсика, Виндовс! DeepSeek Windows aс Dиепсика-тест"
+        );
+    }
     use super::*;
     #[test]
     fn silence_and_languages() {

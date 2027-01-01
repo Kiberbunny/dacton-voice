@@ -206,7 +206,7 @@ impl System for Mac {
             .revise(old, new)
             .map_err(Into::into)
     }
-    fn insert(&mut self, s: &str) -> Result<(), &'static str> {
+    fn insert(&mut self, s: &str, _: bool) -> Result<(), &'static str> {
         let pid = front();
         unsafe {
             if !AXIsProcessTrusted() {
