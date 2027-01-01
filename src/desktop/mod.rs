@@ -766,7 +766,7 @@ impl App {
                 self.audio_name = name;
                 self.audio_output = Some(output);
                 self.audio_text.clear();
-                self.audio_status = "Расшифровка… 0%".into();
+                self.audio_status = "Расшифровка…".into();
                 self.audio_done = false;
                 self.audio_job = Some(files::spawn(path, self.lang));
             }
@@ -909,15 +909,6 @@ impl App {
                 }
                 Err(e) if e == "Отменено" => self.audio_status = "Отменено".into(),
                 Err(e) => self.audio_status = format!("Ошибка: {e}"),
-            }
-        }
-        if let Some(job) = &self.audio_job
-            && !job.cancel.load(Ordering::Relaxed)
-        {
-            let status = format!("Расшифровка… {}%", job.progress.load(Ordering::Relaxed));
-            if self.audio_status != status {
-                self.audio_status = status;
-                self.dirty = true;
             }
         }
         if !self.mode.active() {
@@ -1078,9 +1069,11 @@ mod tests {
             let (tx, rx) = std::sync::mpsc::channel();
             app.audio_job = Some(files::Job {
                 rx,
-                progress: Default::default(),
                 cancel: Default::default(),
             });
+            app.audio_status = "Расшифровка…".into();
+            app.tick(&mut os);
+            assert_eq!(app.audio_status, "Расшифровка…");
             tx.send(Ok(text.into())).unwrap();
             if !text.is_empty() {
                 app.act(Action::CancelAudio, &mut os);
