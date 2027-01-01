@@ -549,6 +549,65 @@ pub fn transcribe(data: &[f32], rate: u32, _lang: usize) -> Result<String, Strin
     speech.finish()
 }
 
+pub fn transcribe_audio(samples: &[f32]) -> Result<String, String> {
+    if samples.is_empty() {
+        return Ok(String::new());
+    }
+    let vad = load_vad()?;
+    let mut state = VadState::new();
+    let mut active = vec![false; samples.len().div_ceil(VAD_CHUNK)];
+    let mut buf = [0.0f32; VAD_CHUNK];
+    for (i, chunk) in samples.chunks(VAD_CHUNK).enumerate() {
+        buf.fill(0.0);
+        buf[..chunk.len()].copy_from_slice(chunk);
+        active[i] = vad.chunk(&mut state, &buf) >= VAD_THRESHOLD;
+    }
+    let max_gap = 16usize;
+    let mut segments = Vec::new();
+    let mut start: Option<usize> = None;
+    let mut last = 0usize;
+    for (i, &on) in active.iter().enumerate() {
+        if !on {
+            continue;
+        }
+        match start {
+            None => {
+                start = Some(i);
+                last = i;
+            }
+            Some(s) => {
+                if i - last > max_gap || (i + 1 - s) * VAD_CHUNK > LIMIT {
+                    segments.push((s, last + 1));
+                    start = Some(i);
+                }
+                last = i;
+            }
+        }
+    }
+    if let Some(s) = start {
+        segments.push((s, last + 1));
+    }
+    let margin = RATE / 5;
+    let mut out = String::new();
+    for (s, e) in segments {
+        let mut a = s * VAD_CHUNK;
+        let mut b = (e * VAD_CHUNK).min(samples.len());
+        if a >= b {
+            continue;
+        }
+        a = a.saturating_sub(margin);
+        b = (b + margin).min(samples.len());
+        let text = recognize(&samples[a..b])?;
+        if !text.is_empty() {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(&text);
+        }
+    }
+    Ok(one_line(&out))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

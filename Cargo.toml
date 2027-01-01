@@ -15,6 +15,8 @@ ort = "=2.0.0-rc.12"
 arboard = { version = "3.7", default-features = false }
 tiny-skia = "0.12"
 ab_glyph = "0.2"
+symphonia = { version = "0.6", features = ["mp3", "aac", "isomp4"] }
+rfd = "0.18"
 
 [dev-dependencies]
 hound = "3.5"
