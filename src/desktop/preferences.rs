@@ -234,7 +234,9 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     } else if a.tab == 1 {
         list.push((SoundCue(!a.sound_cue), SOUND_ROW));
     } else {
-        if a.audio_job.is_none() {
+        if a.audio_job.is_some() {
+            list.push((CancelAudio, PICK_ROW));
+        } else {
             list.push((PickAudio, PICK_ROW));
         }
         if !a.audio_text.is_empty() {
@@ -1052,7 +1054,11 @@ impl Art {
             0,
             SECONDARY,
         );
-        self.button(a, Action::PickAudio, PICK_ROW, "Выбрать аудиофайл…", a.audio_job.is_none());
+        if a.audio_job.is_some() {
+            self.button(a, Action::CancelAudio, PICK_ROW, "Отменить", true);
+        } else {
+            self.button(a, Action::PickAudio, PICK_ROW, "Выбрать аудиофайл…", true);
+        }
         self.text("Выбранный файл", 28., 306., 12., 0, SECONDARY);
         let name = if a.audio_name.is_empty() {
             "Файл не выбран".to_string()
@@ -1371,8 +1377,15 @@ mod tests {
         a.tab = 2;
         render(&a, 1.).save_png(path.join("files.png")).unwrap();
         a.audio_name = "meeting.wav".into();
-        a.audio_status = "Расшифровка…".into();
+        let (_tx, rx) = std::sync::mpsc::channel();
+        a.audio_job = Some(super::super::files::Job {
+            rx,
+            progress: std::sync::Arc::new(std::sync::atomic::AtomicU8::new(45)),
+            cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        });
+        a.audio_status = "Расшифровка… 45%".into();
         render(&a, 1.).save_png(path.join("files-busy.png")).unwrap();
+        a.audio_job = None;
         a.audio_output = Some(std::path::PathBuf::from("/home/user/meeting.txt"));
         a.audio_status = "Готово".into();
         a.audio_text = "Готовый текст".into();

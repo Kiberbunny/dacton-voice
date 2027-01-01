@@ -1,11 +1,23 @@
 //! Shared speech pipeline for Windows, Linux and macOS.
 use flate2::read::GzDecoder;
-use std::{io::Read, sync::OnceLock, time::Instant};
+use std::{
+    io::Read,
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Instant,
+};
 use tinyasr::{Event, Files, Models, Options, Session, Vad, VadState, Word};
 
 pub const LANG: [&str; 3] = ["ru", "en", "uk"];
 pub const RATE: usize = tinyasr::SAMPLE_RATE as usize;
 pub const LIMIT: usize = RATE * 300;
+const VAD_CHUNK: usize = 512;
+const VAD_THRESHOLD: f32 = 0.35;
+const VAD_MAX_GAP: usize = 16; // ~512 ms standard Silero VAD pause
+const MICRO_GAP: usize = 2; // ~64 ms micro-pause between words
+const SOFT_LIMIT: usize = RATE * 60; // cut only after a minute of uninterrupted speech
 
 fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
     let mut buffer = Vec::new();
@@ -209,59 +221,97 @@ pub fn transcribe(data: &[f32], rate: u32, lang: usize) -> Result<String, String
     Ok(speech.finish())
 }
 
+/// Streaming file transcriber for TinyASR. Keeps one Speech instance for the
+/// whole file and feeds continuous audio in the engine's native streaming mode.
+/// A soft cut is inserted only after a minute of speech without a standard
+/// Silero VAD pause, at the first micro-pause between words.
+pub struct AudioStream {
+    speech: Speech,
+    vad: &'static Vad,
+    state: VadState,
+    buf: [f32; VAD_CHUNK],
+    filled: usize,
+    gap: usize,
+    run: usize,
+}
+
+impl AudioStream {
+    pub fn new(lang: usize) -> Result<Self, String> {
+        let speech = Speech::new(lang)?;
+        Ok(Self {
+            speech,
+            vad: load_vad()?,
+            state: VadState::new(),
+            buf: [0.0; VAD_CHUNK],
+            filled: 0,
+            gap: 0,
+            run: 0,
+        })
+    }
+
+    pub fn push(&mut self, mono16k: &[f32], cancel: &AtomicBool) -> Result<(), String> {
+        for &sample in mono16k {
+            if cancel.load(Ordering::Relaxed) {
+                return Err("Отменено".into());
+            }
+            self.buf[self.filled] = sample;
+            self.filled += 1;
+            if self.filled == VAD_CHUNK {
+                self.filled = 0;
+                let chunk = self.buf;
+                self.process(&chunk);
+            }
+        }
+        Ok(())
+    }
+
+    fn process(&mut self, chunk: &[f32]) {
+        let active = self.vad.chunk(&mut self.state, chunk) >= VAD_THRESHOLD;
+        self.speech.push(chunk);
+        if active {
+            self.gap = 0;
+            self.run = self.run.saturating_add(chunk.len());
+            return;
+        }
+        self.gap += 1;
+        if self.gap > VAD_MAX_GAP {
+            self.run = 0;
+        } else {
+            self.run = self.run.saturating_add(chunk.len());
+            if self.run >= SOFT_LIMIT && self.gap >= MICRO_GAP {
+                // Let TinyASR finish the current sentence on this micro-pause
+                // without replacing its streaming Session.
+                self.speech.push(&vec![0.0; RATE]);
+                self.run = 0;
+                self.gap = 0;
+            }
+        }
+    }
+
+    pub fn finish(mut self, cancel: &AtomicBool) -> Result<String, String> {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Отменено".into());
+        }
+        if self.filled > 0 {
+            let mut chunk = [0.0f32; VAD_CHUNK];
+            chunk[..self.filled].copy_from_slice(&self.buf[..self.filled]);
+            self.filled = 0;
+            self.speech.push(&chunk);
+        }
+        Ok(self.speech.finish())
+    }
+}
+
 pub fn transcribe_audio(samples: &[f32], lang: usize) -> Result<String, String> {
     if samples.is_empty() {
         return Ok(String::new());
     }
-    let vad = load_vad()?;
-    let mut state = VadState::new();
-    const CHUNK: usize = 512;
-    let mut active = vec![false; samples.len().div_ceil(CHUNK)];
-    let mut buf = [0.0f32; CHUNK];
-    for (i, part) in samples.chunks(CHUNK).enumerate() {
-        buf.fill(0.);
-        buf[..part.len()].copy_from_slice(part);
-        active[i] = vad.chunk(&mut state, &buf) >= 0.35;
+    let mut stream = AudioStream::new(lang)?;
+    let cancel = AtomicBool::new(false);
+    for slice in samples.chunks(4096) {
+        stream.push(slice, &cancel)?;
     }
-    let mut segments = Vec::new();
-    let mut start: Option<usize> = None;
-    let mut last_active = 0usize;
-    for (i, on) in active.iter().copied().enumerate() {
-        if on {
-            if start.is_none() {
-                start = Some(i);
-            }
-            last_active = i;
-        }
-        if let Some(s) = start {
-            let paused = !on && i.saturating_sub(last_active) > 16;
-            let too_long = (i + 1 - s) * CHUNK > LIMIT;
-            if paused || too_long {
-                segments.push((s, last_active + 1));
-                start = if on { Some(i) } else { None };
-                if on {
-                    last_active = i;
-                }
-            }
-        }
-    }
-    if let Some(s) = start {
-        segments.push((s, last_active + 1));
-    }
-    let margin = RATE / 5;
-    let mut out = String::new();
-    for (s, e) in segments {
-        let a = (s * CHUNK).saturating_sub(margin);
-        let b = ((e * CHUNK) + margin).min(samples.len());
-        let text = transcribe(&samples[a..b], RATE as u32, lang)?;
-        if !text.is_empty() {
-            if !out.is_empty() {
-                out.push(' ');
-            }
-            out.push_str(&text);
-        }
-    }
-    Ok(one_line(&out))
+    stream.finish(&cancel)
 }
 
 #[cfg(test)]

@@ -21,7 +21,10 @@ pub use linux::run;
 use audio::{Event, Recording};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::TryRecvError;
+use std::sync::{
+    atomic::Ordering,
+    mpsc::TryRecvError,
+};
 use std::time::{Duration, Instant};
 
 mod menu;
@@ -50,6 +53,7 @@ enum Action {
     CopyPrompt(bool),
     Tab(usize),
     PickAudio,
+    CancelAudio,
     CopyFileText,
     OpenFile,
     Copy,
@@ -762,9 +766,15 @@ impl App {
                 self.audio_name = name;
                 self.audio_output = Some(output);
                 self.audio_text.clear();
-                self.audio_status = "Расшифровка…".into();
+                self.audio_status = "Расшифровка… 0%".into();
                 self.audio_done = false;
                 self.audio_job = Some(files::spawn(path, self.lang));
+            }
+            CancelAudio if !self.mode.active() && self.audio_job.is_some() => {
+                if let Some(job) = &self.audio_job {
+                    job.cancel.store(true, Ordering::Relaxed);
+                }
+                self.audio_status = "Отмена…".into();
             }
             CopyFileText if !self.mode.active() && !self.audio_text.is_empty() => {
                 let text = self.audio_text.clone();
@@ -895,7 +905,17 @@ impl App {
                         None => self.audio_status = "Не выбран файл сохранения".into(),
                     }
                 }
+                Err(e) if e == "Отменено" => self.audio_status = "Отменено".into(),
                 Err(e) => self.audio_status = format!("Ошибка: {e}"),
+            }
+        }
+        if let Some(job) = &self.audio_job
+            && !job.cancel.load(Ordering::Relaxed)
+        {
+            let status = format!("Расшифровка… {}%", job.progress.load(Ordering::Relaxed));
+            if self.audio_status != status {
+                self.audio_status = status;
+                self.dirty = true;
             }
         }
         if !self.mode.active() {
