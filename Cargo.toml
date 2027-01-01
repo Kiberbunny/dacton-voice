@@ -42,6 +42,7 @@ ashpd = { version = "0.14.3", features = ["global_shortcuts"] }
 tokio = { version = "1", features = ["rt", "sync", "macros"] }
 futures-util = "0.3"
 x11rb = { version="0.13", features=["xtest","randr","shape"] }
+rustix = { version = "1.1", features = ["event"] }
 ksni = { version = "0.4", features = ["blocking"] }
 wayland-client = "0.31"
 wayland-protocols = { version="0.32", features=["client"] }

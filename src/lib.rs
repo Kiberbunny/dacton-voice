@@ -8,7 +8,7 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     sync::{
-        Mutex, OnceLock,
+        Mutex, MutexGuard, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -176,19 +176,18 @@ pub fn ensure_model() -> Result<PathBuf, String> {
     }
 }
 
-/// Starts unpacking the embedded model once in the background.
+/// Prepares model files and warms the shared inference sessions in the background.
 pub fn start_model_prepare() -> bool {
-    if complete(&model_dir()) {
-        set_status(ModelStatus::Ready(model_dir()));
-        return false;
-    }
     if PREPARE_STARTED.swap(true, Ordering::AcqRel) {
         return false;
     }
     let spawned = std::thread::Builder::new()
-        .name("model-unpack".into())
+        .name("model-prepare".into())
         .spawn(|| {
-            let _ = ensure_model();
+            if let Ok(dir) = ensure_model() {
+                let _ = load_vad();
+                drop(load_model(&dir));
+            }
         })
         .is_ok();
     if !spawned {
@@ -236,20 +235,23 @@ fn trim_silence(samples: &[f32]) -> Result<Vec<f32>, String> {
     Ok(samples[start..end].to_vec())
 }
 
-fn load_model() -> Result<&'static Mutex<Option<GigaAMModel>>, String> {
+fn load_model(dir: &Path) -> Result<MutexGuard<'static, Option<GigaAMModel>>, String> {
     static ENGINE: OnceLock<Mutex<Option<GigaAMModel>>> = OnceLock::new();
-    Ok(ENGINE.get_or_init(|| Mutex::new(None)))
+    let mut guard = ENGINE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        let model = GigaAMModel::load(dir, &Quantization::Int8)
+            .map_err(|e| format!("Не удалось загрузить GigaAM v4: {e}"))?;
+        *guard = Some(model);
+    }
+    Ok(guard)
 }
 
 fn recognize(samples: &[f32]) -> Result<String, String> {
     let dir = ensure_model()?;
-    let engine = load_model()?;
-    let mut guard = engine.lock().unwrap_or_else(|e| e.into_inner());
-    if guard.is_none() {
-        let model = GigaAMModel::load(&dir, &Quantization::Int8)
-            .map_err(|e| format!("Не удалось загрузить GigaAM v4: {e}"))?;
-        *guard = Some(model);
-    }
+    let mut guard = load_model(&dir)?;
     let model = guard.as_mut().expect("model loaded above");
     let result = model
         .transcribe_raw(samples, &TranscribeOptions::default())

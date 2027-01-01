@@ -318,6 +318,7 @@ dependencies = [
  "objc2-foundation",
  "ort",
  "rfd",
+ "rustix",
  "serde_json",
  "symphonia",
  "tempfile",
