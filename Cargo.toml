@@ -16,7 +16,7 @@ arboard = { version = "3.7", default-features = false }
 tiny-skia = "0.12"
 ab_glyph = "0.2"
 symphonia = { version = "0.6", features = ["mp3", "aac", "isomp4"] }
-rfd = "0.18"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 
 [dev-dependencies]
 hound = "3.5"
