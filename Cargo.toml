@@ -1,6 +1,6 @@
 [package]
 name = "dacton-voice-gigaam"
-version = "0.5.3"
+version = "0.6.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Dacton Voice (GigaAM v4) — локальная офлайн-диктовка на GigaAM v4"

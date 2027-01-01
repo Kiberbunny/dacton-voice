@@ -24,15 +24,15 @@
 
 ## Скачать в один клик
 
-Актуальный релиз: **[v0.5.3-gigaam-v4 (GigaAM v4)](https://github.com/Kiberbunny/dacton-voice/releases/tag/v0.5.3-gigaam-v4)**. В Windows достаточно одного EXE: `DirectML.dll` вшита в исполняемый файл и автоматически распаковывается при запуске. В Linux под Wayland готовая фраза попадает в буфер обмена — вставьте её через **Ctrl + V**. AppImage запускается после `chmod +x`.
+Актуальный релиз: **[v0.6.0-gigaam-v4 (GigaAM v4)](https://github.com/Kiberbunny/dacton-voice/releases/tag/v0.6.0-gigaam-v4)**. В Windows достаточно одного EXE: `DirectML.dll` вшита в исполняемый файл и автоматически распаковывается при запуске. В Linux под Wayland готовая фраза попадает в буфер обмена — вставьте её через **Ctrl + V**. AppImage запускается после `chmod +x`.
 
 | Система | x64 | ARM64 |
 | --- | --- | --- |
-| **Windows 10/11** (`.exe`) | [Скачать EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-windows-x64.exe) | [Скачать EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-windows-arm64.exe) |
-| **Ubuntu / Debian** (`.deb`) | [Скачать .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.deb) | [Скачать .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.deb) |
-| **openSUSE / Fedora** (`.rpm`) | [Скачать .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.rpm) | [Скачать .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.rpm) |
-| **Arch Linux / CachyOS** (`.pkg.tar.zst`) | [Скачать .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst) | [Скачать .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.pkg.tar.zst) |
-| **Любой Linux** (`AppImage`) | [Скачать AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.AppImage) | [Скачать AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.AppImage) |
+| **Windows 10/11** (`.exe`) | [Скачать EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-windows-x64.exe) | [Скачать EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-windows-arm64.exe) |
+| **Ubuntu / Debian** (`.deb`) | [Скачать .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.deb) | [Скачать .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.deb) |
+| **openSUSE / Fedora** (`.rpm`) | [Скачать .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.rpm) | [Скачать .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.rpm) |
+| **Arch Linux / CachyOS** (`.pkg.tar.zst`) | [Скачать .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst) | [Скачать .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.pkg.tar.zst) |
+| **Любой Linux** (`AppImage`) | [Скачать AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.AppImage) | [Скачать AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.AppImage) |
 
 ## Первая диктовка
 
@@ -60,6 +60,7 @@
 - **Предлагать копирование** по умолчанию выключено, в том числе после обновления. Включите эту настройку, чтобы при сбое ввода появилась кнопка **Скопировать диктовку**. Подсказка исчезнет через 15 секунд или сразу после копирования. Нажмите крестик, чтобы закрыть её без копирования. Настройка доступна в системах с плавающим индикатором.
 - **Запускать при входе в систему** включает автозапуск для текущего пользователя. Изначально он выключен. Для переноса программы сначала выключите настройку, затем включите её из новой папки.
 - **Цвет акцента** меняет подсветку элементов, микрофона и шкалы записи. Выберите один из семи цветов или нажмите на код и введите шесть шестнадцатеричных знаков, например `34C9BA`. Шестой знак применяет цвет. Esc отменяет незаконченный ввод. Очень тёмные оттенки автоматически осветляются для читаемости, исходный код остаётся в поле.
+- **Файлы** — офлайн-расшифровка аудиофайлов WAV, MP3, OGG, FLAC и M4A в текстовый файл (.txt) прямо в приложении.
 
 Для управления клавиатурой используйте **Tab** и **Shift + Tab**. Стрелки переключают варианты внутри группы, Enter или пробел активируют выбранную кнопку.
 

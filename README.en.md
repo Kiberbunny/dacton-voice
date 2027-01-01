@@ -24,15 +24,15 @@ Sizes are approximate for ready-to-run builds.
 
 ## One-click download
 
-Current release: **[v0.5.3-gigaam-v4 (GigaAM v4)](https://github.com/Kiberbunny/dacton-voice/releases/tag/v0.5.3-gigaam-v4)**. On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x`.
+Current release: **[v0.6.0-gigaam-v4 (GigaAM v4)](https://github.com/Kiberbunny/dacton-voice/releases/tag/v0.6.0-gigaam-v4)**. On Windows the EXE is self-contained: `DirectML.dll` is embedded and unpacked on startup. On Wayland, paste the finished transcript with **Ctrl + V**. Run the AppImage after `chmod +x`.
 
 | Platform | x64 | ARM64 |
 | --- | --- | --- |
-| **Windows 10/11** (`.exe`) | [Download EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-windows-x64.exe) | [Download EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-windows-arm64.exe) |
-| **Ubuntu / Debian** (`.deb`) | [Download .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.deb) | [Download .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.deb) |
-| **openSUSE / Fedora** (`.rpm`) | [Download .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.rpm) | [Download .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.rpm) |
-| **Arch Linux / CachyOS** (`.pkg.tar.zst`) | [Download .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst) | [Download .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.pkg.tar.zst) |
-| **Any Linux** (`AppImage`) | [Download AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.AppImage) | [Download AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.5.3-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.AppImage) |
+| **Windows 10/11** (`.exe`) | [Download EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-windows-x64.exe) | [Download EXE](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-windows-arm64.exe) |
+| **Ubuntu / Debian** (`.deb`) | [Download .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.deb) | [Download .deb](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.deb) |
+| **openSUSE / Fedora** (`.rpm`) | [Download .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.rpm) | [Download .rpm](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.rpm) |
+| **Arch Linux / CachyOS** (`.pkg.tar.zst`) | [Download .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.pkg.tar.zst) | [Download .pkg.tar.zst](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.pkg.tar.zst) |
+| **Any Linux** (`AppImage`) | [Download AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-x64.AppImage) | [Download AppImage](https://github.com/Kiberbunny/dacton-voice/releases/download/v0.6.0-gigaam-v4/dacton-voice-gigaam-v4-linux-arm64.AppImage) |
 
 ## First dictation
 
@@ -58,6 +58,7 @@ Click the tray icon to reopen settings. Changes apply immediately. Right-click f
 | Предлагать копирование | Show a copy prompt when automatic typing fails. Off by default, including after an update. Available on systems with a floating indicator. Click **Скопировать диктовку** to copy or × to dismiss. The prompt closes after copying or after 15 seconds. |
 | Запускать при входе в систему | Start at login for your user account. Off by default. Turn it off before moving the app and back on from the new location. |
 | Цвет акцента | Select a preset or type a six-digit hex color for the controls and recording indicator. |
+| Файлы | Transcribe WAV, MP3, OGG, FLAC and M4A audio files offline to a .txt file. |
 
 ## Windows 10 and 11 · x64 and ARM64
 
