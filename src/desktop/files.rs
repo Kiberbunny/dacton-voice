@@ -2,11 +2,10 @@
 use dacton_voice_gigaam::{AudioStream, Convert};
 use std::{
     fs::File,
-    io::{self, Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU8, Ordering},
+        atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver},
     },
 };
@@ -14,7 +13,7 @@ use symphonia::core::{
     codecs::audio::{AudioDecoder, AudioDecoderOptions},
     errors::Error,
     formats::{FormatOptions, FormatReader, TrackType, probe::Hint},
-    io::{MediaSource, MediaSourceStream},
+    io::MediaSourceStream,
     meta::MetadataOptions,
 };
 
@@ -22,94 +21,31 @@ pub const EXTENSIONS: [&str; 5] = ["wav", "mp3", "ogg", "flac", "m4a"];
 
 pub struct Job {
     pub rx: Receiver<Result<String, String>>,
-    pub progress: Arc<AtomicU8>,
     pub cancel: Arc<AtomicBool>,
 }
 
 pub fn spawn(path: PathBuf) -> Job {
     let (tx, rx) = mpsc::channel();
-    let progress = Arc::new(AtomicU8::new(0));
     let cancel = Arc::new(AtomicBool::new(false));
-    let p = progress.clone();
     let c = cancel.clone();
     let _ = std::thread::Builder::new()
         .name("file-transcribe".into())
         .stack_size(12 * 1024 * 1024)
         .spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                run(&path, &p, &c)
+                run(&path, &c)
             }))
             .unwrap_or_else(|_| Err("Не удалось обработать файл".into()));
             let _ = tx.send(result);
         });
-    Job {
-        rx,
-        progress,
-        cancel,
-    }
+    Job { rx, cancel }
 }
 
-struct ProgressFile {
-    file: File,
-    len: u64,
-    pos: u64,
-    progress: Arc<AtomicU8>,
-}
-
-impl ProgressFile {
-    fn new(file: File, progress: Arc<AtomicU8>) -> Self {
-        let len = file.metadata().map(|m| m.len()).unwrap_or(0);
-        Self {
-            file,
-            len,
-            pos: 0,
-            progress,
-        }
-    }
-    fn report(&self) {
-        if self.len > 0 {
-            let pct = (self.pos.min(self.len) as u128 * 99 / self.len as u128) as u8;
-            self.progress.fetch_max(pct.min(99), Ordering::Relaxed);
-        }
-    }
-}
-
-impl Read for ProgressFile {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.file.read(buf)?;
-        self.pos += n as u64;
-        self.report();
-        Ok(n)
-    }
-}
-
-impl Seek for ProgressFile {
-    fn seek(&mut self, from: SeekFrom) -> io::Result<u64> {
-        let pos = self.file.seek(from)?;
-        self.pos = pos;
-        self.report();
-        Ok(pos)
-    }
-}
-
-impl MediaSource for ProgressFile {
-    fn is_seekable(&self) -> bool {
-        true
-    }
-    fn byte_len(&self) -> Option<u64> {
-        Some(self.len)
-    }
-}
-
-fn run(
-    path: &Path,
-    progress: &Arc<AtomicU8>,
-    cancel: &Arc<AtomicBool>,
-) -> Result<String, String> {
+fn run(path: &Path, cancel: &Arc<AtomicBool>) -> Result<String, String> {
     let mut stream = AudioStream::new(0)?;
     let mut cv: Option<Convert> = None;
     let mut cv_rate = 0u32;
-    decode(path, progress, cancel, |mono, rate| {
+    decode(path, cancel, |mono, rate| {
         if cv_rate != rate {
             if let Some(old) = cv.as_mut() {
                 let tail = old.flush();
@@ -126,7 +62,6 @@ fn run(
         stream.push(&tail, cancel)?;
     }
     let text = stream.finish(cancel)?;
-    progress.store(100, Ordering::Relaxed);
     Ok(text)
 }
 
@@ -147,20 +82,12 @@ fn make_decoder(format: &dyn FormatReader) -> Result<Option<Decoder>, String> {
     Ok(Some((track.id, decoder)))
 }
 
-fn decode<F>(
-    path: &Path,
-    progress: &Arc<AtomicU8>,
-    cancel: &Arc<AtomicBool>,
-    mut sink: F,
-) -> Result<u32, String>
+fn decode<F>(path: &Path, cancel: &Arc<AtomicBool>, mut sink: F) -> Result<u32, String>
 where
     F: FnMut(&[f32], u32) -> Result<(), String>,
 {
     let src = File::open(path).map_err(|_| "Не удалось открыть файл".to_string())?;
-    let mss = MediaSourceStream::new(
-        Box::new(ProgressFile::new(src, progress.clone())),
-        Default::default(),
-    );
+    let mss = MediaSourceStream::new(Box::new(src), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         hint.with_extension(&ext.to_ascii_lowercase());
@@ -264,10 +191,9 @@ mod tests {
             w.write_sample(0i16).unwrap();
         }
         w.finalize().unwrap();
-        let progress = Arc::new(AtomicU8::new(0));
         let cancel = Arc::new(AtomicBool::new(false));
         let mut samples = Vec::new();
-        let rate = decode(&path, &progress, &cancel, |mono, sr| {
+        let rate = decode(&path, &cancel, |mono, sr| {
             assert_eq!(sr, 8000);
             samples.extend_from_slice(mono);
             Ok(())

@@ -1358,10 +1358,9 @@ mod tests {
         let (_tx, rx) = std::sync::mpsc::channel();
         a.audio_job = Some(super::super::files::Job {
             rx,
-            progress: std::sync::Arc::new(std::sync::atomic::AtomicU8::new(45)),
             cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
         });
-        a.audio_status = "Расшифровка… 45%".into();
+        a.audio_status = "Расшифровка…".into();
         render(&a, 1.).save_png(path.join("files-busy.png")).unwrap();
         a.audio_job = None;
         a.audio_output = Some(std::path::PathBuf::from("/home/user/meeting.txt"));
