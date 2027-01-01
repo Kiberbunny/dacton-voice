@@ -450,17 +450,58 @@ impl System for Desktop {
                 .map_err(|_| "Не удалось скопировать")
         }
     }
-    fn insert(&mut self, text: &str) -> Result<(), &'static str> {
+    fn insert(&mut self, text: &str, preserve_clipboard: bool) -> Result<(), &'static str> {
+        use arboard::{Error, SetExtLinux};
+        let x = self.x.as_ref().ok_or("Вставьте через Ctrl + V")?;
         let was = self.focus();
-        self.copy(text)?;
-        if self.focus() != was {
-            return Err("Фокус изменился");
+        if self.clipboard.is_none() {
+            self.clipboard = arboard::Clipboard::new().ok();
         }
-        self.x
-            .as_ref()
-            .ok_or("Вставьте через Ctrl + V")?
-            .paste()
-            .map_err(|_| "Вставьте через Ctrl + V")
+        let clipboard = self.clipboard.as_mut().ok_or("Буфер обмена недоступен")?;
+        let previous = if preserve_clipboard {
+            const READ_ERROR: &str = "Не удалось сохранить прежний буфер обмена";
+            let owner = (|| -> Any<_> {
+                let atom = x.c.intern_atom(false, b"CLIPBOARD")?.reply()?.atom;
+                Ok(x.c.get_selection_owner(atom)?.reply()?.owner)
+            })().map_err(|_| READ_ERROR)?;
+            let text = match clipboard.get_text() {
+                Ok(text) => Some(text),
+                Err(Error::ContentNotAvailable) => None,
+                Err(_) => return Err(READ_ERROR),
+            };
+            let html = match clipboard.get().html() {
+                Ok(html) => Some(html),
+                Err(Error::ContentNotAvailable) => None,
+                Err(_) => return Err(READ_ERROR),
+            };
+            if owner != 0 && text.is_none() && html.is_none() {
+                return Err("Формат прежнего буфера обмена не поддерживается");
+            }
+            Some((text, html))
+        } else {
+            None
+        };
+        clipboard.set().exclude_from_history().text(text).map_err(|_| "Буфер обмена недоступен")?;
+        let paste = if x.focused().ok().map(u64::from) == Some(was.0) {
+            x.paste().map_err(|_| "Вставьте через Ctrl + V")
+        } else {
+            Err("Фокус изменился")
+        };
+        // ponytail: XTEST acknowledges input, not paste completion in the editor.
+        // Give asynchronous selection requests time before replacing the payload.
+        if paste.is_ok() {
+            std::thread::sleep(Duration::from_millis(180));
+        }
+        if let Some((old_text, html)) = previous
+            && clipboard.get_text().ok().as_deref() == Some(text)
+        {
+            match (old_text, html) {
+                (text, Some(html)) => clipboard.set_html(html, text),
+                (Some(text), None) => clipboard.set_text(text),
+                (None, None) => clipboard.clear(),
+            }.map_err(|_| "Не удалось восстановить буфер обмена")?;
+        }
+        paste
     }
 }
 
@@ -469,8 +510,7 @@ fn action(s: &[u8]) -> Option<Action> {
         b"--toggle" => Some(Action::Toggle),
         b"--settings" => Some(Action::Settings),
         b"--idle" => Some(Action::Hide),
-        b"--live" => Some(Action::Live(true)),
-        b"--final" => Some(Action::Live(false)),
+        b"--live" | b"--final" => Some(Action::Noop),
         b"--copy" => Some(Action::Copy),
         b"--space" => Some(Action::Key(preset(0))),
         b"--f8" => Some(Action::Key(preset(1))),

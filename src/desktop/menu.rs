@@ -35,12 +35,6 @@ impl App {
                     .unwrap_or("Wayland · dacton-voice-gigaam --toggle")
                     .to_string(),
             ));
-        } else {
-            rows.push(Item(
-                "Вводить по ходу речи".into(),
-                Live(!self.live),
-                Some(self.live),
-            ));
         }
         if !self.last_text.is_empty() {
             rows.push(item("Скопировать последнюю диктовку", Copy));

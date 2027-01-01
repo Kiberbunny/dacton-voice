@@ -29,12 +29,13 @@ const TABS: [Area; 3] = [[28., 80., 136., 38.], [170., 80., 136., 38.], [312., 8
 const PICK_ROW: Area = [28., 236., 420., 44.];
 const FILE_COPY: Area = [28., 430., 200., 42.];
 const FILE_OPEN: Area = [244., 430., 204., 42.];
-const LIVE_ROW: Area = [26., 268., 424., 52.];
 const COPY_ROW: Area = [26., 320., 424., 52.];
 const CHAT_ROW: Area = [26., 136., 424., 56.];
 const SOUND_ROW: Area = [26., 192., 424., 56.];
-const CARD_TOP: f32 = 264.;
-const CARD_HEIGHT: f32 = 190.;
+const AUTO_PASTE_ROW: Area = [26., 248., 424., 48.];
+const CLIPBOARD_ROW: Area = [26., 296., 424., 48.];
+const CARD_TOP: f32 = 352.;
+const CARD_HEIGHT: f32 = 146.;
 const VISIBLE: usize = 5;
 // Without a floating strip (e.g. native Wayland) there is no prompt to configure.
 fn base_height(a: &App) -> u32 {
@@ -213,9 +214,6 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if a.tab == 0 {
         list.push((Microphones, INPUT));
         list.push((Capture, HOTKEY));
-        if !a.wayland {
-            list.push((Live(!a.live), LIVE_ROW));
-        }
         if a.has_strip {
             list.push((CopyPrompt(!a.copy_prompt), COPY_ROW));
         }
@@ -228,6 +226,8 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     } else if a.tab == 1 {
         list.push((ChatMode(!a.chat_mode), CHAT_ROW));
         list.push((SoundCue(!a.sound_cue), SOUND_ROW));
+        list.push((AutoPaste(!a.auto_paste), AUTO_PASTE_ROW));
+        list.push((CopyToClipboard(!a.copy_to_clipboard), CLIPBOARD_ROW));
     } else {
         if a.audio_job.is_some() {
             list.push((CancelAudio, PICK_ROW));
@@ -265,9 +265,10 @@ fn same(a: Action, b: Action) -> bool {
     a == b
         || matches!(
             (a, b),
-            (Action::Live(_), Action::Live(_))
-                | (Action::ChatMode(_), Action::ChatMode(_))
+            (Action::ChatMode(_), Action::ChatMode(_))
                 | (Action::SoundCue(_), Action::SoundCue(_))
+                | (Action::AutoPaste(_), Action::AutoPaste(_))
+                | (Action::CopyToClipboard(_), Action::CopyToClipboard(_))
                 | (Action::CopyPrompt(_), Action::CopyPrompt(_))
                 | (Action::Login(_), Action::Login(_))
         )
@@ -886,20 +887,7 @@ impl Art {
                 SECONDARY,
             );
         } else {
-            self.text("Вводить по ходу речи", 28., 286., 15., 1, INK);
-            self.text(
-                if a.live {
-                    "Слова появляются прямо в поле ввода."
-                } else {
-                    "Вся фраза вводится после остановки."
-                },
-                28.,
-                308.,
-                13.,
-                0,
-                SECONDARY,
-            );
-            self.switch(a, Action::Live(!a.live), a.live, 296.);
+            self.text("Вся фраза распознаётся после остановки.", 28., 296., 13., 0, SECONDARY);
         }
         if a.has_strip {
             self.text("Предлагать копирование", 28., 338., 15., 1, INK);
@@ -982,25 +970,39 @@ impl Art {
             SECONDARY,
         );
         self.switch(a, Action::SoundCue(!a.sound_cue), a.sound_cue, 221.);
+        self.output_switches(a);
         let y = CARD_TOP;
         self.cv.rect([28., y, 420., CARD_HEIGHT], 9., 0x101215);
-        self.text("ДВИЖОК", 44., y + 24., 11., 1, SECONDARY);
-        self.text("GigaAM v4 · RU + EN", 44., y + 48., 16., 2, INK);
+        self.text("ДВИЖОК", 44., y + 19., 11., 1, SECONDARY);
+        self.text("GigaAM v4 · RU + EN", 44., y + 39., 16., 2, INK);
         self.text(
             "Офлайн-модель встроена в бинарник",
             44.,
-            y + 70.,
+            y + 58.,
             12.,
             0,
             SECONDARY,
         );
-        self.cv.rect([44., y + 86., 388., 1.], 0., EDGE);
-        self.text("Конфиг", 44., y + 105., 12., 0, SECONDARY);
+        self.cv.rect([44., y + 70., 388., 1.], 0., EDGE);
+        self.text("Конфиг", 44., y + 85., 12., 0, SECONDARY);
         let config = self.fit(&super::config_location(), 12., 3, 380.);
-        self.text(&config, 44., y + 124., 12., 3, INK);
-        self.text("Логи", 44., y + 147., 12., 0, SECONDARY);
+        self.text(&config, 44., y + 101., 12., 3, INK);
+        self.text("Логи", 44., y + 118., 12., 0, SECONDARY);
         let logs = self.fit(logs_location(), 12., 0, 380.);
-        self.text(&logs, 44., y + 166., 12., 0, INK);
+        self.text(&logs, 44., y + 134., 12., 0, INK);
+    }
+    fn output_switches(&mut self, a: &App) {
+        let paste = AUTO_PASTE_ROW[1] + 24.;
+        let copy = CLIPBOARD_ROW[1] + 24.;
+        if a.wayland {
+            self.text("Вставлять текст в активное поле", 28., paste - 9., 15., 1, INK);
+            self.text("В Wayland вставка вручную: Ctrl + V", 28., paste + 10., 12., 0, SECONDARY);
+        } else {
+            self.text("Вставлять текст в активное поле", 28., paste, 15., 1, INK);
+        }
+        self.switch(a, Action::AutoPaste(!a.auto_paste), a.auto_paste, paste);
+        self.text("Копировать результат в буфер обмена", 28., copy, 15., 1, INK);
+        self.switch(a, Action::CopyToClipboard(!a.copy_to_clipboard), a.copy_to_clipboard, copy);
     }
     fn button(&mut self, a: &App, act: Action, r: Area, label: &str, enabled: bool) {
         if enabled {
@@ -1218,11 +1220,6 @@ mod tests {
         assert_eq!(act, Action::Key(k));
         a.act(act, &mut os);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
-        assert_eq!(
-            input(&mut a, Input::Activate, 0., 0.),
-            Some(Action::Live(true))
-        );
-        assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
         for on in [true, false] {
             let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
             assert_eq!(toggle, Action::CopyPrompt(on));
@@ -1408,7 +1405,6 @@ mod tests {
         a.prefs.edit = Edit::Idle;
         a.pinned = Some((45, 21));
         render(&a, 1.).save_png(path.join("pinned.png")).unwrap();
-        a.live = false;
         a.key = Chord { mods: 3, key: 81 };
         a.accent = PALETTE[3];
         a.login = true;

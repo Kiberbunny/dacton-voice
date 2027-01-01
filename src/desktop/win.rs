@@ -2,6 +2,8 @@
 use super::{Action, App, Chord, Focus, InputMode, Menu, Mode, System, ui};
 use std::{
     mem::size_of,
+    os::windows::ffi::{OsStrExt, OsStringExt},
+    path::{Path, PathBuf},
     ptr::{null, null_mut},
 };
 use windows_sys::{
@@ -9,7 +11,7 @@ use windows_sys::{
         Foundation::*,
         Graphics::Gdi::*,
         System::{LibraryLoader::GetModuleHandleW, Threading::CreateMutexW},
-        UI::{HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
+        UI::{Controls::Dialogs::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
     },
     core::w,
 };
@@ -169,9 +171,57 @@ impl System for Win {
         }
         Ok(())
     }
-    fn insert(&mut self, text: &str) -> Result<(), &'static str> {
+    fn insert(&mut self, text: &str, _: bool) -> Result<(), &'static str> {
         send_inputs(&edit_inputs(0, text))
     }
+    fn pick_audio(&mut self) -> Result<Option<PathBuf>, String> {
+        let patterns = super::files::EXTENSIONS.map(|ext| format!("*.{ext}")).join(";");
+        let filter = wide(&format!("Аудио (WAV, MP3, OGG, FLAC, M4A)\0{patterns}\0"));
+        file_dialog(self.prefs.hwnd, &filter, None)
+    }
+    fn save_transcript(&mut self, default_path: &Path) -> Result<Option<PathBuf>, String> {
+        file_dialog(self.prefs.hwnd, &wide("Текст\0*.txt\0"), Some(default_path))
+    }
+}
+
+fn file_dialog(owner: HWND, filter: &[u16], save_as: Option<&Path>) -> Result<Option<PathBuf>, String> {
+        let mut path = vec![0u16; 32768];
+        let directory: Vec<u16> = save_as.and_then(Path::parent).into_iter()
+            .flat_map(|p| p.as_os_str().encode_wide()).chain([0]).collect();
+        if let Some(name) = save_as.and_then(Path::file_name) {
+            for (slot, unit) in path[..32767].iter_mut().zip(name.encode_wide()) {
+                *slot = unit;
+            }
+        }
+        let saving = save_as.is_some();
+        let mut dialog = OPENFILENAMEW {
+            lStructSize: size_of::<OPENFILENAMEW>() as u32,
+            hwndOwner: owner,
+            lpstrFilter: filter.as_ptr(),
+            nFilterIndex: 1,
+            lpstrFile: path.as_mut_ptr(),
+            nMaxFile: path.len() as u32,
+            lpstrInitialDir: if directory.len() > 1 { directory.as_ptr() } else { null() },
+            lpstrTitle: if saving { w!("Сохранить расшифровку") } else { w!("Выбрать аудиофайл") },
+            lpstrDefExt: if saving { w!("txt") } else { null() },
+            Flags: OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR
+                | if saving { OFN_OVERWRITEPROMPT } else { OFN_FILEMUSTEXIST },
+            ..Default::default()
+        };
+        // UI Automation uses MTA on this thread; the common dialog doesn't require STA.
+        unsafe {
+            let ok = if saving { GetSaveFileNameW(&mut dialog) } else { GetOpenFileNameW(&mut dialog) };
+            if ok == 0 {
+                let error = CommDlgExtendedError();
+                return if error == 0 {
+                    Ok(None)
+                } else {
+                    Err(format!("Не удалось открыть файловый диалог (0x{error:04X})"))
+                };
+            }
+        }
+        let end = path.iter().position(|&unit| unit == 0).unwrap_or(path.len());
+        Ok(Some(std::ffi::OsString::from_wide(&path[..end]).into()))
 }
 
 // One SendInput call keeps the verified deletions and the new text together.

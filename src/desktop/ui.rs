@@ -240,8 +240,7 @@ pub fn render(a: &App, s: f32) -> Pixmap {
             // A small light breathes inside the microphone even in a quiet room.
             let r = 0.95 + 0.85 * steady;
             art.cv.rect([32. - r, 18.5 - r, 2. * r, 2. * r], r, accent);
-            let paused = a.changed_focus && a.live && !a.wayland;
-            let (mid, height) = if paused { (11., 5.) } else { (20., 12.5) };
+            let (mid, height) = (20., 12.5);
             for i in 0..N {
                 let amp = a.meter.amplitude(i);
                 let x = 49. + 4. * i as f32;
@@ -251,9 +250,6 @@ pub fn render(a: &App, s: f32) -> Pixmap {
                     1.125,
                     meter_tint(amp, i, accent),
                 );
-            }
-            if paused {
-                art.center("Без ввода", [44., 17., 68., 20.], 11.5, 1, FG);
             }
             art.center(&timer(time as u32), [110., 0., 47., 40.], 13.5, 3, FG);
         } else {

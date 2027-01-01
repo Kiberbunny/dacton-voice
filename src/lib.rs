@@ -315,92 +315,36 @@ fn is_cyrillic(c: char) -> bool {
     matches!(c, '\u{0400}'..='\u{04FF}')
 }
 
-fn latin_to_cyrillic(c: char) -> Option<char> {
-    Some(match c {
-        'a' => 'а',
-        'A' => 'А',
-        'c' => 'с',
-        'C' => 'С',
-        'e' => 'е',
-        'E' => 'Е',
-        'i' => 'и',
-        'I' => 'І',
-        'k' => 'к',
-        'K' => 'К',
-        'm' => 'м',
-        'M' => 'М',
-        'o' => 'о',
-        'O' => 'О',
-        'p' => 'р',
-        'P' => 'Р',
-        't' => 'т',
-        'T' => 'Т',
-        'x' => 'х',
-        'X' => 'Х',
-        'y' => 'у',
-        'Y' => 'У',
-        _ => return None,
-    })
-}
-
-fn cyrillic_to_latin(c: char) -> Option<char> {
-    Some(match c {
-        'а' => 'a',
-        'А' => 'A',
-        'с' => 'c',
-        'С' => 'C',
-        'е' => 'e',
-        'Е' => 'E',
-        'и' | 'і' => 'i',
-        'И' | 'І' => 'I',
-        'к' => 'k',
-        'К' => 'K',
-        'м' => 'm',
-        'М' => 'M',
-        'о' => 'o',
-        'О' => 'O',
-        'р' => 'p',
-        'Р' => 'P',
-        'т' => 't',
-        'Т' => 'T',
-        'х' => 'x',
-        'Х' => 'X',
-        'у' => 'y',
-        'У' => 'Y',
-        _ => return None,
-    })
-}
-
 /// Fixes mixed Latin/Cyrillic words produced by speech recognition.
-/// The majority script wins; a tie is resolved in favor of Cyrillic.
 pub fn fix_mixed_script(text: &str) -> String {
-    fn flush(word: &mut String, out: &mut String) {
-        if word.is_empty() {
-            return;
-        }
-        let cyrillic = word.chars().filter(|c| is_cyrillic(*c)).count();
-        let latin = word.chars().filter(|c| c.is_ascii_alphabetic()).count();
-        if cyrillic == 0 || latin == 0 {
-            out.push_str(word);
-        } else if cyrillic >= latin {
-            out.extend(word.chars().map(|c| latin_to_cyrillic(c).unwrap_or(c)));
-        } else {
-            out.extend(word.chars().map(|c| cyrillic_to_latin(c).unwrap_or(c)));
-        }
-        word.clear();
+    fn word_char(c: char) -> bool {
+        c.is_alphanumeric() || matches!(c, '-' | '‐' | '‑')
     }
-
+    const MAP: [char; 26] = [
+        'а', 'в', 'с', 'д', 'е', 'ф', 'г', 'н', 'и', 'j', 'к', 'л', 'м',
+        'н', 'о', 'р', 'q', 'р', 'с', 'т', 'у', 'в', 'в', 'х', 'у', 'з',
+    ];
     let mut out = String::with_capacity(text.len());
-    let mut word = String::new();
-    for c in text.chars() {
-        if c.is_whitespace() {
-            flush(&mut word, &mut out);
-            out.push(c);
+    for word in text.split_inclusive(|c| !word_char(c)) {
+        if word.contains(['-', '‐', '‑'])
+            || word.chars().filter(|&c| c.is_alphabetic() && is_cyrillic(c)).take(2).count() < 2
+            || !word.chars().any(|c| c.is_ascii_alphabetic())
+        {
+            out.push_str(word);
         } else {
-            word.push(c);
+            out.extend(word.chars().map(|c| {
+                if !c.is_ascii_alphabetic() {
+                    return c;
+                }
+                let mapped = MAP[(c.to_ascii_lowercase() as u8 - b'a') as usize];
+                if c.is_ascii_uppercase() {
+                    mapped.to_uppercase().next().unwrap_or(c)
+                } else {
+                    mapped
+                }
+            }));
         }
     }
-    flush(&mut word, &mut out);
     out
 }
 
@@ -774,23 +718,14 @@ mod tests {
 
     #[test]
     fn fix_mixed_script_words() {
-        // More Cyrillic letters: Latin lookalikes become Cyrillic.
         assert_eq!(fix_mixed_script("Олаmу"), "Оламу");
         assert_eq!(fix_mixed_script("Привeт, мир!"), "Привет, мир!");
-        // More Latin letters: Cyrillic lookalikes become Latin.
-        assert_eq!(fix_mixed_script("DeepSиek"), "DeepSiek");
-        assert_eq!(fix_mixed_script("Hеllo world"), "Hello world");
-        // A tie chooses Cyrillic.
-        assert_eq!(fix_mixed_script("aс"), "ас");
-        // Pure words and punctuation stay untouched.
-        assert_eq!(fix_mixed_script("Привет — мир."), "Привет — мир.");
-        assert_eq!(fix_mixed_script("Hello, world!"), "Hello, world!");
-        // Uppercase and Ukrainian lookalikes are handled too.
-        assert_eq!(fix_mixed_script("Iнтернет"), "Інтернет");
-        assert_eq!(fix_mixed_script("HolloІ"), "HolloI");
+        assert_eq!(fix_mixed_script("Dиепсика, Виндоwс!"), "Диепсика, Виндовс!");
+        assert_eq!(fix_mixed_script("DeepSeek Windows"), "DeepSeek Windows");
+        assert_eq!(fix_mixed_script("DeepSиek aс, Dиепсика-тест"), "DeepSиek aс, Dиепсика-тест");
         assert_eq!(
             fix_mixed_script("Олаmу, DeepSиek!\nНормaльно"),
-            "Оламу, DeepSiek!\nНормально"
+            "Оламу, DeepSиek!\nНормально"
         );
     }
 
