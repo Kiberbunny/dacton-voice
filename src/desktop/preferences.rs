@@ -233,9 +233,9 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if a.pinned.is_some() && a.has_strip {
         list.push((ResetPosition, [323., y + 33. + extra(a) as f32, 126., 37.]));
     }
-    let y = height(a) as f32 - 50.;
+    let y = height(a) as f32 - 36.;
     list.extend([
-        (Quit, [359., y + 1., 99., 38.]),
+        (Quit, [359., y, 99., 34.]),
         (Dismiss, [428., 8., 40., 38.]),
     ]);
     list
@@ -600,7 +600,7 @@ impl Art {
         v
     }
     fn header(&mut self, a: &App) {
-        self.text("Dacton Voice (GigaAM v4)", 27., 36., 19., 2, INK);
+        self.text("Dacton Voice", 27., 36., 25., 2, INK);
         self.cv.rect([28., 70., 420., 1.], 0., EDGE);
         self.link(a, Action::Dismiss, [432., 11., 32., 32.]);
         self.cv.line(&[(443., 22.), (453., 32.)], 1.6, SECONDARY);
@@ -1044,9 +1044,9 @@ impl Art {
         }
     }
     fn footer(&mut self, a: &App) {
-        let y = height(a) as f32 - 30.;
-        self.cv.rect([0., y - 31., 476., 1.], 0., EDGE);
-        self.link(a, Action::Quit, [359., y - 19., 99., 38.]);
+        let y = height(a) as f32 - 20.;
+        self.cv.rect([0., y - 18., 476., 1.], 0., EDGE);
+        self.link(a, Action::Quit, [359., y - 16., 99., 34.]);
         self.text("Выйти", 373., y, 14., 1, SECONDARY);
         self.cv.line(
             &[
