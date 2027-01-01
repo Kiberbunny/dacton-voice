@@ -53,7 +53,6 @@ enum Action {
     SoundCue(bool),
     AutoPaste(bool),
     CopyToClipboard(bool),
-    CopyPrompt(bool),
     Tab(usize),
     PickAudio,
     CancelAudio,
@@ -221,8 +220,8 @@ fn option<'a>(data: &'a str, name: &str) -> Option<&'a str> {
         .find_map(|s| s.strip_prefix(name))
         .filter(|s| s.len() <= 4096)
 }
-fn read_copy_prompt(data: &str) -> bool {
-    option(data, "copy_prompt ") == Some("1")
+fn read_copy_to_clipboard(data: &str) -> bool {
+    option(data, "copy_to_clipboard ") != Some("0")
 }
 fn read_chat_mode(data: &str) -> bool {
     option(data, "chat_mode ") != Some("0")
@@ -315,7 +314,6 @@ struct App {
     sound_cue: bool,
     auto_paste: bool,
     copy_to_clipboard: bool,
-    copy_prompt: bool,
     wayland: bool,
     portal_label: Option<String>,
     #[cfg(target_os = "linux")]
@@ -381,8 +379,7 @@ impl App {
             chat_mode: read_chat_mode(&data),
             sound_cue: read_sound_cue(&data),
             auto_paste: option(&data, "auto_paste ") != Some("0"),
-            copy_to_clipboard: option(&data, "copy_to_clipboard ") != Some("0"),
-            copy_prompt: read_copy_prompt(&data),
+            copy_to_clipboard: read_copy_to_clipboard(&data),
             wayland,
             portal_label: None,
             #[cfg(target_os = "linux")]
@@ -470,11 +467,6 @@ impl App {
             "0 {} 0{}\nchord {} {}\naccent {:06X}\n",
             legacy, xy, self.key.mods, self.key.key, self.accent
         );
-        data.push_str(if self.copy_prompt {
-            "copy_prompt 1\n"
-        } else {
-            "copy_prompt 0\n"
-        });
         data.push_str(if self.chat_mode {
             "chat_mode 1\n"
         } else {
@@ -565,7 +557,7 @@ impl App {
         }
     }
     fn message(&mut self, text: &str, recoverable: bool) {
-        let manual = recoverable && self.copy_prompt && self.has_strip;
+        let manual = recoverable && self.has_strip;
         self.mode(if manual { Mode::Manual } else { Mode::Notice });
         self.status = text.into();
         self.expires =
@@ -795,13 +787,6 @@ impl App {
                 {
                     self.audio_status = e.into();
                 }
-            }
-            CopyPrompt(on) if !self.mode.active() => {
-                self.copy_prompt = on;
-                if !on && self.mode == Mode::Manual {
-                    self.mode(Mode::Hidden);
-                }
-                self.save();
             }
             AutoPaste(on) if !self.mode.active() => {
                 self.auto_paste = on;
@@ -1063,7 +1048,7 @@ impl App {
             (_, Some(Err(e))) => self.message(e, true),
             (Err(_), Some(Ok(()))) => self.copied(),
             (_, Some(Ok(()))) if self.wayland || !self.auto_paste => self.copied(),
-            (Err(e), _) if self.copy_prompt => self.message(e, true),
+            (Err(e), _) => self.message(e, true),
             _ => self.mode(Mode::Hidden),
         }
     }
@@ -1175,6 +1160,8 @@ mod tests {
     fn final_output_options_are_independent() {
         let mut defaults = App::new(&mut Mock::default());
         assert!(defaults.auto_paste && defaults.copy_to_clipboard);
+        assert!(read_copy_to_clipboard("0 1 1\ncopy_prompt 0\n"));
+        assert!(!read_copy_to_clipboard("0 1 1\ncopy_prompt 1\ncopy_to_clipboard 0\n"));
         defaults.auto_paste = false;
         assert_eq!(option(&defaults.config(), "auto_paste "), Some("0"));
         assert_eq!(option(&defaults.config(), "copy_to_clipboard "), Some("1"));
@@ -1248,8 +1235,8 @@ mod tests {
         os.focus = 8;
         a.tick(&mut os);
         assert!(os.typed.is_empty());
-        assert_eq!(a.mode, Mode::Hidden);
-        assert!(a.expires.is_none() && a.status.is_empty() && os.copied.is_none());
+        assert_eq!(a.mode, Mode::Manual);
+        assert!(os.copied.is_none());
         assert!(
             a.menu()
                 .iter()
@@ -1257,18 +1244,16 @@ mod tests {
         );
         a.act(Action::Copy, &mut os);
         assert_eq!(os.copied.as_deref(), Some("Привет"));
-        assert_eq!(a.mode, Mode::Copied);
+        assert_eq!(a.mode, Mode::Hidden);
     }
     #[test]
-    fn copy_prompt_closes_on_click_timeout_or_disable_and_keeps_recovery() {
+    fn manual_copy_closes_on_click_or_timeout_and_keeps_recovery() {
         for action in [
             Some(Action::Hide),
             Some(Action::Copy),
-            Some(Action::CopyPrompt(false)),
             None,
         ] {
             let (mut a, mut os) = pending();
-            a.copy_prompt = true;
             os.focus = 8;
             let start = Instant::now();
             a.tick(&mut os);
@@ -1290,13 +1275,11 @@ mod tests {
                 (action == Some(Action::Copy)).then_some("Привет")
             );
             assert_eq!(a.last_text, "Привет");
-            assert_eq!(a.copy_prompt, action != Some(Action::CopyPrompt(false)));
         }
     }
     #[test]
-    fn enabled_prompt_stays_hidden_after_successful_input() {
+    fn manual_copy_stays_hidden_after_successful_input() {
         let (mut a, mut os) = pending();
-        a.copy_prompt = true;
         a.tick(&mut os);
         assert_eq!(os.typed, "Привет");
         assert_eq!(a.mode, Mode::Hidden);
@@ -1333,7 +1316,6 @@ mod tests {
     #[test]
     fn temporary_focus_loss_is_sticky() {
         let (mut a, mut os) = pending();
-        a.copy_prompt = true;
         a.pending = false;
         os.focus = 8;
         a.tick(&mut os);
@@ -1363,7 +1345,6 @@ mod tests {
     fn editor_recheck_does_not_override_real_changes() {
         for moved in [false, true] {
             let (mut a, mut os) = pending();
-            a.copy_prompt = true;
             a.input = InputMode::Editable;
             a.written = "При".into();
             a.last_write = Some(Instant::now() - Duration::from_millis(150));
@@ -1396,13 +1377,9 @@ mod tests {
         os.typed = "До: Скоро".into();
         a.interrupted(&mut os, "Микрофон отключён");
         assert_eq!(os.typed, "До: Скоро");
-        assert_eq!(a.mode, Mode::Notice);
+        assert_eq!(a.mode, Mode::Manual);
         assert_eq!(a.status, "Микрофон отключён");
         assert_eq!(a.last_text, "Скоро начнётся встреча");
-        a.copy_prompt = true;
-        a.draft = "Скоро".into();
-        a.interrupted(&mut os, "Микрофон отключён");
-        assert_eq!(a.mode, Mode::Manual);
         a.interrupted(&mut os, "Нет данных");
         assert_eq!(a.mode, Mode::Notice);
     }
@@ -1540,16 +1517,12 @@ mod tests {
     fn custom_settings_roundtrip() {
         let mut os = Mock::default();
         let mut a = App::new(&mut os);
-        assert!(!a.copy_prompt && !read_copy_prompt(&a.config()));
-        assert!(!read_copy_prompt("0 1 1\nchord 3 81\naccent 20CCAA\n"));
-        assert!(!read_copy_prompt("0 1 1\ncopy_prompt ?\n"));
         assert!(a.chat_mode && read_chat_mode(&a.config()));
         assert!(read_chat_mode("0 1 1\n"));
         a.act(Action::ChatMode(false), &mut os);
         assert!(!read_chat_mode(&a.config()));
         a.act(Action::ChatMode(true), &mut os);
         assert!(read_chat_mode(&a.config()));
-        a.act(Action::CopyPrompt(true), &mut os);
         a.act(Action::Key(Chord { mods: 3, key: 81 }), &mut os);
         a.act(Action::Accent(0x20ccaa), &mut os);
         a.source = audio::Source {
@@ -1558,9 +1531,6 @@ mod tests {
         };
         a.pinned = Some((-8, 212));
         let data = a.config();
-        assert!(read_copy_prompt(&data));
-        a.act(Action::CopyPrompt(false), &mut os);
-        assert!(!read_copy_prompt(&a.config()));
         assert_eq!(stored_position(&data), a.pinned);
         assert_eq!(read_accent(&data), a.accent);
         assert_eq!(read_source(&data), a.source);

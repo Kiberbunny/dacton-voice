@@ -318,7 +318,7 @@ fn is_cyrillic(c: char) -> bool {
 /// Fixes mixed Latin/Cyrillic words produced by speech recognition.
 pub fn fix_mixed_script(text: &str) -> String {
     fn word_char(c: char) -> bool {
-        c.is_alphanumeric() || matches!(c, '-' | '‐' | '‑')
+        c.is_alphanumeric() || matches!(c, '-' | '‐' | '‑' | '_')
     }
     const MAP: [char; 26] = [
         'а', 'в', 'с', 'д', 'е', 'ф', 'г', 'н', 'и', 'j', 'к', 'л', 'м',
@@ -326,9 +326,11 @@ pub fn fix_mixed_script(text: &str) -> String {
     ];
     let mut out = String::with_capacity(text.len());
     for word in text.split_inclusive(|c| !word_char(c)) {
-        if word.contains(['-', '‐', '‑'])
-            || word.chars().filter(|&c| c.is_alphabetic() && is_cyrillic(c)).take(2).count() < 2
-            || !word.chars().any(|c| c.is_ascii_alphabetic())
+        // ponytail: fix likely single-letter slips; ambiguous plain words would need a lexicon.
+        if word.contains(['-', '‐', '‑', '_']) || word.chars().any(char::is_numeric)
+            || word.chars().filter(|c| c.is_ascii_alphabetic()).take(2).count() != 1
+            || word.chars().filter(|&c| c.is_alphabetic() && is_cyrillic(c)).take(3).count() < 3
+            || !word.chars().any(|c| c.is_lowercase() && is_cyrillic(c))
         {
             out.push_str(word);
         } else {
@@ -722,6 +724,8 @@ mod tests {
         assert_eq!(fix_mixed_script("Привeт, мир!"), "Привет, мир!");
         assert_eq!(fix_mixed_script("Dиепсика, Виндоwс!"), "Диепсика, Виндовс!");
         assert_eq!(fix_mixed_script("DeepSeek Windows"), "DeepSeek Windows");
+        let technical = "RISCовый x86совместимый pHметрия XССЗ pН реле_v TCP‑пакет";
+        assert_eq!(fix_mixed_script(technical), technical);
         assert_eq!(fix_mixed_script("DeepSиek aс, Dиепсика-тест"), "DeepSиek aс, Dиепсика-тест");
         assert_eq!(
             fix_mixed_script("Олаmу, DeepSиek!\nНормaльно"),

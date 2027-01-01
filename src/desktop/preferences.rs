@@ -9,7 +9,6 @@ use ab_glyph::{Font, FontRef, ScaleFont, VariableFont, point};
 use tiny_skia::{LineCap, PathBuilder, Pixmap, Stroke, Transform};
 
 pub const WIDTH: u32 = 476;
-const PROMPT_HEIGHT: u32 = 56;
 pub(super) const BASE: u32 = 600;
 const INK: u32 = 0xf3f4f5;
 pub(super) const PAPER: u32 = 0x17191c;
@@ -29,7 +28,6 @@ const TABS: [Area; 3] = [[28., 80., 136., 38.], [170., 80., 136., 38.], [312., 8
 const PICK_ROW: Area = [28., 236., 420., 44.];
 const FILE_COPY: Area = [28., 430., 200., 42.];
 const FILE_OPEN: Area = [244., 430., 204., 42.];
-const COPY_ROW: Area = [26., 320., 424., 52.];
 const CHAT_ROW: Area = [26., 136., 424., 56.];
 const SOUND_ROW: Area = [26., 192., 424., 56.];
 const AUTO_PASTE_ROW: Area = [26., 248., 424., 48.];
@@ -37,16 +35,8 @@ const CLIPBOARD_ROW: Area = [26., 296., 424., 48.];
 const CARD_TOP: f32 = 352.;
 const CARD_HEIGHT: f32 = 146.;
 const VISIBLE: usize = 5;
-// Without a floating strip (e.g. native Wayland) there is no prompt to configure.
-fn base_height(a: &App) -> u32 {
-    if a.has_strip {
-        BASE
-    } else {
-        BASE - PROMPT_HEIGHT
-    }
-}
-fn palette_y(a: &App) -> f32 {
-    base_height(a) as f32 - 88.
+fn palette_y() -> f32 {
+    BASE as f32 - 88.
 }
 fn chip(i: usize, y: f32) -> Area {
     [24. + i as f32 * 40., y - 20., 36., 40.]
@@ -182,7 +172,7 @@ fn logs_location() -> &'static str {
     "stderr (консоль)"
 }
 pub fn height(a: &App) -> u32 {
-    base_height(a)
+    BASE
         + extra(a)
         + if a.pinned.is_some() && a.has_strip {
             48
@@ -214,10 +204,7 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
     if a.tab == 0 {
         list.push((Microphones, INPUT));
         list.push((Capture, HOTKEY));
-        if a.has_strip {
-            list.push((CopyPrompt(!a.copy_prompt), COPY_ROW));
-        }
-        let y = palette_y(a);
+        let y = palette_y() - 44.;
         list.push((Login(!a.login), [26., y - 117., 424., 46.]));
         for (i, &color) in PALETTE.iter().enumerate() {
             list.push((Accent(color), chip(i, y)));
@@ -241,7 +228,7 @@ fn controls(a: &App) -> Vec<(Action, Area)> {
             list.push((OpenFile, FILE_OPEN));
         }
     }
-    let y = palette_y(a);
+    let y = palette_y();
     if !a.last_text.is_empty() && a.status.is_empty() && (a.bound || a.wayland) {
         list.push((Copy, copy_link(y)));
     }
@@ -269,7 +256,6 @@ fn same(a: Action, b: Action) -> bool {
                 | (Action::SoundCue(_), Action::SoundCue(_))
                 | (Action::AutoPaste(_), Action::AutoPaste(_))
                 | (Action::CopyToClipboard(_), Action::CopyToClipboard(_))
-                | (Action::CopyPrompt(_), Action::CopyPrompt(_))
                 | (Action::Login(_), Action::Login(_))
         )
 }
@@ -889,23 +875,7 @@ impl Art {
         } else {
             self.text("Вся фраза распознаётся после остановки.", 28., 296., 13., 0, SECONDARY);
         }
-        if a.has_strip {
-            self.text("Предлагать копирование", 28., 338., 15., 1, INK);
-            self.text(
-                if a.wayland {
-                    "Если не удалось скопировать диктовку."
-                } else {
-                    "Если текст не удалось ввести в поле."
-                },
-                28.,
-                360.,
-                13.,
-                0,
-                SECONDARY,
-            );
-            self.switch(a, Action::CopyPrompt(!a.copy_prompt), a.copy_prompt, 348.);
-        }
-        let y = palette_y(a);
+        let y = palette_y() - 44.;
         self.text("Запускать при входе в систему", 28., y - 95., 15., 1, INK);
         self.switch(a, Action::Login(!a.login), a.login, y - 95.);
         self.cv.rect([28., y - 64., 420., 1.], 0., EDGE);
@@ -1090,7 +1060,7 @@ impl Art {
             1 => self.behavior_tab(a),
             _ => self.files_tab(a),
         }
-        let y = palette_y(a);
+        let y = palette_y();
         if extra(a) > 0 {
             if !a.status.is_empty() || (!a.wayland && !a.bound) {
                 let t = if a.status.is_empty() {
@@ -1220,12 +1190,6 @@ mod tests {
         assert_eq!(act, Action::Key(k));
         a.act(act, &mut os);
         assert_eq!(input(&mut a, Input::Next, 0., 0.), None);
-        for on in [true, false] {
-            let toggle = input(&mut a, Input::Activate, 0., 0.).unwrap();
-            assert_eq!(toggle, Action::CopyPrompt(on));
-            a.act(toggle, &mut os);
-            assert_eq!(a.copy_prompt, on);
-        }
         assert_eq!(input(&mut a, Input::Escape, 0., 0.), Some(Action::Dismiss));
         a.act(Action::Dismiss, &mut os);
         assert!(!a.prefs.open && !a.quit);
@@ -1287,14 +1251,10 @@ mod tests {
             input(a, Input::Down, x, y);
             input(a, Input::Up, x, y)
         };
-        let act = click(&mut a, 420., 348.).unwrap();
-        assert_eq!(act, Action::CopyPrompt(true));
-        a.act(act, &mut os);
-        assert!(a.copy_prompt && !a.login);
-        let act = click(&mut a, 164., 512.).unwrap();
+        let act = click(&mut a, 164., 468.).unwrap();
         a.act(act, &mut os);
         assert_eq!(a.accent, PALETTE[3]);
-        assert!(click(&mut a, 376., 514.).is_none());
+        assert!(click(&mut a, 376., 470.).is_none());
         for v in b"1100AA" {
             if let Some(action) = input(
                 &mut a,
@@ -1310,7 +1270,7 @@ mod tests {
         }
         assert_eq!(a.accent, 0x1100aa);
         assert!(luminance(a.tint()) >= 0.36);
-        let act = click(&mut a, 420., 417.).unwrap();
+        let act = click(&mut a, 420., 373.).unwrap();
         a.act(act, &mut os);
         assert!(a.login);
         a.sources = (0..9)
@@ -1408,7 +1368,6 @@ mod tests {
         a.key = Chord { mods: 3, key: 81 };
         a.accent = PALETTE[3];
         a.login = true;
-        a.copy_prompt = true;
         a.last_text = "sample".into();
         a.prefs.focus = Some(Action::Capture);
         render(&a, 1.).save_png(path.join("changed.png")).unwrap();
